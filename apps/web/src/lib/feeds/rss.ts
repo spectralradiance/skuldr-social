@@ -1,0 +1,113 @@
+import Parser from 'rss-parser'
+import { safeFetch } from './safe-fetch'
+import { firstImage, httpUrl, toPlainText } from './text'
+import type { FetchedFeed, FetchedItem } from './types'
+
+type MediaNode = { $?: { url?: string; medium?: string; type?: string } }
+type CustomItem = {
+  mediaGroup?: { 'media:thumbnail'?: MediaNode[]; 'media:description'?: string[] }
+  mediaThumbnail?: MediaNode
+  mediaContent?: MediaNode
+  contentEncoded?: string
+}
+
+const parser = new Parser<Record<string, unknown>, CustomItem>({
+  customFields: {
+    item: [
+      ['media:group', 'mediaGroup'],
+      ['media:thumbnail', 'mediaThumbnail'],
+      ['media:content', 'mediaContent'],
+      ['content:encoded', 'contentEncoded'],
+    ],
+  },
+})
+
+const FEED_TYPES = /(rss|atom|xml)/i
+
+function looksLikeFeed(body: string) {
+  const head = body.slice(0, 2000).toLowerCase()
+  return head.includes('<rss') || head.includes('<feed') || head.includes('<rdf:rdf')
+}
+
+/**
+ * Turn whatever the user pasted (a feed URL, a Substack, a YouTube channel,
+ * a Mastodon profile, a news homepage) into a feed URL.
+ */
+export async function discoverFeedUrl(input: string): Promise<string> {
+  const res = await safeFetch(input, { accept: 'application/rss+xml, application/atom+xml, text/html;q=0.8, */*;q=0.5' })
+  if (res.status >= 400) throw new Error(`The site returned HTTP ${res.status}`)
+  if (looksLikeFeed(res.body)) return res.url
+
+  for (const tag of res.body.match(/<link\b[^>]*>/gi) ?? []) {
+    const rel = tag.match(/rel=["']([^"']+)["']/i)?.[1] ?? ''
+    const type = tag.match(/type=["']([^"']+)["']/i)?.[1] ?? ''
+    const href = tag.match(/href=["']([^"']+)["']/i)?.[1]
+    if (href && /alternate/i.test(rel) && FEED_TYPES.test(type)) {
+      return new URL(href.replace(/&amp;/g, '&'), res.url).toString()
+    }
+  }
+
+  // Common conventions when the page doesn't advertise a feed.
+  for (const guess of ['/feed', '/rss', '/feed.xml', '/atom.xml', '/index.xml']) {
+    const candidate = new URL(guess, res.url).toString()
+    try {
+      const r = await safeFetch(candidate)
+      if (r.status < 400 && looksLikeFeed(r.body)) return r.url
+    } catch {
+      // try the next one
+    }
+  }
+  throw new Error('No RSS or Atom feed found at that address')
+}
+
+export async function fetchRss(
+  url: string,
+  cache: { etag?: string | null; lastModified?: string | null } = {},
+): Promise<FetchedFeed | 'not-modified'> {
+  const headers: Record<string, string> = { accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5' }
+  if (cache.etag) headers['if-none-match'] = cache.etag
+  if (cache.lastModified) headers['if-modified-since'] = cache.lastModified
+
+  const res = await safeFetch(url, headers)
+  if (res.status === 304) return 'not-modified'
+  if (res.status >= 400) throw new Error(`HTTP ${res.status}`)
+
+  const feed = await parser.parseString(res.body)
+  const isYouTube = /youtube\.com/.test(url)
+
+  const items: FetchedItem[] = feed.items.slice(0, 100).flatMap((it): FetchedItem[] => {
+    const link = httpUrl(it.link)
+    const guid = it.guid || (it as { id?: string }).id || link || it.title
+    if (!guid) return []
+    const html = it.contentEncoded || it.content || it.summary || ''
+    const image =
+      httpUrl(it.mediaGroup?.['media:thumbnail']?.[0]?.$?.url) ||
+      httpUrl(it.mediaThumbnail?.$?.url) ||
+      (it.mediaContent?.$?.medium === 'image' || it.mediaContent?.$?.type?.startsWith('image/')
+        ? httpUrl(it.mediaContent.$.url)
+        : null) ||
+      (it.enclosure?.type?.startsWith('image/') ? httpUrl(it.enclosure.url) : null) ||
+      firstImage(html)
+    const published = new Date(it.isoDate || it.pubDate || Date.now())
+    return [
+      {
+        guid: String(guid),
+        kind: isYouTube ? 'video' : 'article',
+        title: toPlainText(it.title, 300),
+        url: link,
+        author: it.creator || (it as { author?: string }).author || null,
+        summary: toPlainText(it.contentSnippet || html) ?? toPlainText(it.mediaGroup?.['media:description']?.[0]),
+        imageUrl: image,
+        publishedAt: Number.isNaN(published.getTime()) ? new Date() : published,
+      },
+    ]
+  })
+
+  return {
+    title: toPlainText(feed.title, 200),
+    siteUrl: httpUrl(feed.link),
+    items,
+    etag: res.headers.get('etag'),
+    lastModified: res.headers.get('last-modified'),
+  }
+}
