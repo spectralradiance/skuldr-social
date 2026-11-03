@@ -1,0 +1,50 @@
+# Self-hosted fios. Requires a domain pointing at this machine (AT Protocol
+# OAuth needs public HTTPS). Copy .env.docker.example to .env, fill it in, then:
+#   docker compose up -d
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fios
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: fios
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fios']
+      interval: 5s
+      retries: 10
+
+  web:
+    build: { context: ., target: web }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment: &app-env
+      DATABASE_URL: postgres://fios:${POSTGRES_PASSWORD}@postgres:5432/fios
+      PUBLIC_URL: https://${DOMAIN:?set DOMAIN in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
+      OAUTH_PRIVATE_KEYS: ${OAUTH_PRIVATE_KEYS:?set OAUTH_PRIVATE_KEYS in .env}
+      FEED_REFRESH_MINUTES: ${FEED_REFRESH_MINUTES:-15}
+
+  worker:
+    build: { context: ., target: worker }
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      web: { condition: service_started }
+    environment: *app-env
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    command: caddy reverse-proxy --from ${DOMAIN} --to web:3000
+    volumes:
+      - caddy:/data
+    depends_on: [web]
+
+volumes:
+  pgdata:
+  caddy:
