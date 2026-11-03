@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { addSourceAction, importOpmlAction, type ActionState } from '../actions'
+import { SourceSearch } from './source-search'
 
 function Status({ state }: { state: ActionState }) {
   return (
@@ -14,22 +15,23 @@ function Status({ state }: { state: ActionState }) {
 
 export function AddSourceForm() {
   const [state, action, pending] = useActionState(addSourceAction, {})
+  const tagsRef = useRef<HTMLInputElement>(null)
+  // Remount the search box after each successful add so it starts empty.
+  const [added, setAdded] = useState(0)
+  useEffect(() => {
+    if (state.ok) setAdded((n) => n + 1)
+  }, [state])
+
   return (
     <form action={action} className="stack">
       <div className="row">
         <div className="grow">
-          <label htmlFor="source">Website, feed URL, or Bluesky handle</label>
-          <input
-            id="source"
-            name="source"
-            type="text"
-            placeholder="example.substack.com · youtube.com/@channel · @alice.bsky.social"
-            required
-          />
+          <label htmlFor="source">Find a source, or paste a website, feed URL, or Bluesky handle</label>
+          <SourceSearch key={added} onPicked={() => tagsRef.current?.focus()} />
         </div>
         <div style={{ width: 220 }}>
           <label htmlFor="tags">Tags (comma-separated)</label>
-          <input id="tags" name="tags" type="text" placeholder="Animals, News" />
+          <input ref={tagsRef} id="tags" name="tags" type="text" placeholder="Animals, News" />
         </div>
         <button className="primary" type="submit" disabled={pending}>
           {pending ? 'Adding…' : 'Add'}

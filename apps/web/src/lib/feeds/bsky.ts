@@ -11,6 +11,17 @@ export async function resolveBskyAccount(actor: string) {
   return { did: data.did, handle: data.handle, displayName: data.displayName ?? null }
 }
 
+export async function searchBskyAccounts(q: string, limit = 5) {
+  const { data } = await publicAgent.app.bsky.actor.searchActorsTypeahead({ q, limit })
+  return data.actors.map((a) => ({
+    source: 'bluesky' as const,
+    title: a.displayName || `@${a.handle}`,
+    value: `@${a.handle}`,
+    detail: `Bluesky · @${a.handle}`,
+    avatar: a.avatar ?? null,
+  }))
+}
+
 export async function fetchBskyAuthor(did: string): Promise<FetchedFeed> {
   const [{ data: profile }, { data: feed }] = await Promise.all([
     publicAgent.getProfile({ actor: did }),
