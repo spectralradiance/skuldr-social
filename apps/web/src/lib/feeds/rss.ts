@@ -28,6 +28,14 @@ const parser = new Parser<Record<string, unknown>, CustomItem>({
   },
 })
 
+// The XML parser yields a string, an { _: text, $: attrs } object, or an
+// attribute-only object for empty elements. Never String() these blindly.
+function text(v: unknown): string | null {
+  if (typeof v === 'string') return v.trim() || null
+  if (v && typeof v === 'object' && '_' in v && typeof v._ === 'string') return v._.trim() || null
+  return null
+}
+
 export function normalizeCategories(nodes: CategoryNode[] | undefined): string[] {
   const out = new Set<string>()
   for (const node of nodes ?? []) {
@@ -88,12 +96,15 @@ export async function fetchRss(
   if (res.status === 304) return 'not-modified'
   if (res.status >= 400) throw new Error(`HTTP ${res.status}`)
 
-  const feed = await parser.parseString(res.body)
+  // Many feeds contain bare "&" (e.g. in URLs), which strict XML rejects.
+  const feed = await parser
+    .parseString(res.body)
+    .catch(() => parser.parseString(res.body.replace(/&(?!#\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, '&amp;')))
   const isYouTube = /youtube\.com/.test(url)
 
   const items: FetchedItem[] = feed.items.slice(0, 100).flatMap((it): FetchedItem[] => {
-    const link = httpUrl(it.link)
-    const guid = it.guid || (it as { id?: string }).id || link || it.title
+    const link = httpUrl(text(it.link))
+    const guid = text(it.guid) || text((it as { id?: unknown }).id) || link || text(it.title)
     if (!guid) return []
     const html = it.contentEncoded || it.content || it.summary || ''
     const image =
@@ -107,11 +118,11 @@ export async function fetchRss(
     const published = new Date(it.isoDate || it.pubDate || Date.now())
     return [
       {
-        guid: String(guid),
+        guid,
         kind: isYouTube ? 'video' : 'article',
-        title: toPlainText(it.title, 300),
+        title: toPlainText(text(it.title), 300),
         url: link,
-        author: it.creator || (it as { author?: string }).author || null,
+        author: text(it.creator) || text((it as { author?: unknown }).author),
         summary: toPlainText(it.contentSnippet || html) ?? toPlainText(it.mediaGroup?.['media:description']?.[0]),
         imageUrl: image,
         categories: normalizeCategories(it.rawCategory ?? (it.categories as CategoryNode[] | undefined)),
