@@ -1,0 +1,29 @@
+import { listSubscriptions, listTags } from '@/lib/feeds/service'
+import { currentUser } from '@/lib/session'
+
+// Everything this instance stores about the user that isn't already in their PDS.
+export async function GET() {
+  const user = await currentUser()
+  if (!user) return new Response('Unauthorized', { status: 401 })
+  const [subscriptions, tags] = await Promise.all([listSubscriptions(user.did), listTags(user.did)])
+  const body = {
+    exportedAt: new Date().toISOString(),
+    format: 'fios-export/1',
+    account: { did: user.did, handle: user.handle },
+    settings: user.settings,
+    tags: tags.map((t) => t.name),
+    subscriptions: subscriptions.map((s) => ({
+      kind: s.kind,
+      url: s.url,
+      title: s.customTitle ?? s.title,
+      siteUrl: s.siteUrl,
+      tags: s.tags,
+    })),
+  }
+  return new Response(JSON.stringify(body, null, 2), {
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'content-disposition': 'attachment; filename="fios-export.json"',
+    },
+  })
+}
