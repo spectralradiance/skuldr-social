@@ -9,7 +9,11 @@ type CustomItem = {
   mediaThumbnail?: MediaNode
   mediaContent?: MediaNode
   contentEncoded?: string
+  rawCategory?: CategoryNode[]
 }
+
+// RSS: "News" or { _: "News", $: { domain } }. Atom: { $: { term, label } }.
+type CategoryNode = string | { _?: string; $?: { term?: string; label?: string } }
 
 const parser = new Parser<Record<string, unknown>, CustomItem>({
   customFields: {
@@ -18,9 +22,21 @@ const parser = new Parser<Record<string, unknown>, CustomItem>({
       ['media:thumbnail', 'mediaThumbnail'],
       ['media:content', 'mediaContent'],
       ['content:encoded', 'contentEncoded'],
+      // rss-parser only maps RSS categories; this also catches Atom's.
+      ['category', 'rawCategory', { keepArray: true }],
     ],
   },
 })
+
+export function normalizeCategories(nodes: CategoryNode[] | undefined): string[] {
+  const out = new Set<string>()
+  for (const node of nodes ?? []) {
+    const raw = typeof node === 'string' ? node : (node._ ?? node.$?.label ?? node.$?.term)
+    const value = toPlainText(raw, 100)
+    if (value) out.add(value)
+  }
+  return [...out].slice(0, 30)
+}
 
 const FEED_TYPES = /(rss|atom|xml)/i
 
@@ -98,6 +114,7 @@ export async function fetchRss(
         author: it.creator || (it as { author?: string }).author || null,
         summary: toPlainText(it.contentSnippet || html) ?? toPlainText(it.mediaGroup?.['media:description']?.[0]),
         imageUrl: image,
+        categories: normalizeCategories(it.rawCategory ?? (it.categories as CategoryNode[] | undefined)),
         publishedAt: Number.isNaN(published.getTime()) ? new Date() : published,
       },
     ]

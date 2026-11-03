@@ -20,7 +20,16 @@ export async function fetchBskyAuthor(did: string): Promise<FetchedFeed> {
   const items: FetchedItem[] = []
   for (const { post, reason } of feed.feed) {
     if (reason) continue // skip reposts; they belong to someone else's feed
-    const record = post.record as { text?: string; createdAt?: string }
+    const record = post.record as {
+      text?: string
+      createdAt?: string
+      tags?: string[]
+      facets?: { features: { $type: string; tag?: string }[] }[]
+    }
+    const hashtags = [
+      ...(record.tags ?? []),
+      ...(record.facets ?? []).flatMap((f) => f.features.flatMap((ft) => (ft.tag ? [ft.tag] : []))),
+    ]
     const rkey = post.uri.split('/').pop()
     const embed = post.embed as
       | { images?: { thumb: string }[]; external?: { thumb?: string; title?: string }; thumbnail?: string }
@@ -33,6 +42,7 @@ export async function fetchBskyAuthor(did: string): Promise<FetchedFeed> {
       author: post.author.displayName || `@${post.author.handle}`,
       summary: record.text || embed?.external?.title || null,
       imageUrl: embed?.images?.[0]?.thumb ?? embed?.thumbnail ?? embed?.external?.thumb ?? null,
+      categories: [...new Set(hashtags)].slice(0, 30),
       publishedAt: new Date(record.createdAt ?? post.indexedAt),
     })
   }

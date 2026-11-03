@@ -1,4 +1,6 @@
+import { sql } from 'drizzle-orm'
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -14,7 +16,6 @@ export type Layout = 'timeline' | 'grid' | 'magazine'
 
 export type UserSettings = {
   layout?: Layout
-  muteWords?: string[]
 }
 
 export const users = pgTable('users', {
@@ -115,6 +116,8 @@ export const items = pgTable(
     // Plain text only. Full-text HTML needs a sanitizer before it can be shown.
     summary: text('summary'),
     imageUrl: text('image_url'),
+    // RSS <category> / Atom <category term>; hashtags for Bluesky posts.
+    categories: text('categories').array().notNull().default(sql`'{}'::text[]`),
     publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -122,4 +125,29 @@ export const items = pgTable(
     uniqueIndex('items_feed_guid').on(t.feedId, t.guid),
     index('items_feed_published').on(t.feedId, t.publishedAt),
   ],
+)
+
+export type FilterField = 'any' | 'title' | 'summary' | 'author' | 'category'
+export type FilterOp = 'contains' | 'not_contains'
+
+// A condition every item in scope must satisfy. "not contains" hides matches
+// (mute); "contains" keeps only matches. Scope narrows a filter to sources with
+// one tag or to one source; with neither it applies to everything.
+export const contentFilters = pgTable(
+  'content_filters',
+  {
+    id: serial('id').primaryKey(),
+    userDid: text('user_did')
+      .notNull()
+      .references(() => users.did, { onDelete: 'cascade' }),
+    field: text('field').$type<FilterField>().notNull().default('any'),
+    op: text('op').$type<FilterOp>().notNull().default('not_contains'),
+    value: text('value').notNull(),
+    caseSensitive: boolean('case_sensitive').notNull().default(false),
+    scopeTag: text('scope_tag'),
+    scopeSubscriptionId: integer('scope_subscription_id').references(() => subscriptions.id, { onDelete: 'cascade' }),
+    enabled: boolean('enabled').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('content_filters_user').on(t.userDid)],
 )

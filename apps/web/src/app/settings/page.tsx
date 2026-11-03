@@ -20,10 +20,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <option value="magazine">Magazine</option>
           </select>
         </div>
-        <div>
-          <label htmlFor="muteWords">Muted words and phrases, one per line — hidden across every source</label>
-          <textarea id="muteWords" name="muteWords" rows={6} defaultValue={(settings.muteWords ?? []).join('\n')} />
-        </div>
+        <p className="small muted" style={{ margin: 0 }}>
+          To hide or keep items by words, author or category, use <a href="/filters">Filters</a>.
+        </p>
         <div className="row">
           <button className="primary" type="submit">
             Save

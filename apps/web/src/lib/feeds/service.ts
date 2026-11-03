@@ -4,6 +4,7 @@ import type { FeedKind } from '@/db/schema'
 import { env } from '../env'
 import { fetchBskyAuthor, resolveBskyAccount } from './bsky'
 import { discoverFeedUrl, fetchRss } from './rss'
+import { filterCondition, type ContentFilter } from './filters'
 
 const { feeds, items, subscriptions, tags, subscriptionTags } = schema
 
@@ -126,6 +127,7 @@ export async function refreshFeed(feedId: number) {
             summary: sql`excluded.summary`,
             imageUrl: sql`excluded.image_url`,
             url: sql`excluded.url`,
+            categories: sql`excluded.categories`,
           },
         })
     }
@@ -219,7 +221,7 @@ export async function listTags(userDid: string) {
     .orderBy(asc(sql`lower(${tags.name})`))
 }
 
-export type FeedQuery = { tag?: string; before?: Date; muteWords?: string[]; limit?: number }
+export type FeedQuery = { tag?: string; before?: Date; filters?: ContentFilter[]; limit?: number }
 
 export async function getTimeline(userDid: string, q: FeedQuery = {}) {
   const db = await getDb()
@@ -231,10 +233,7 @@ export async function getTimeline(userDid: string, q: FeedQuery = {}) {
       select 1 from ${subscriptionTags} st join ${tags} t on t.id = st.tag_id
       where st.subscription_id = ${subscriptions.id} and t.name = ${q.tag})`)
   }
-  for (const word of q.muteWords ?? []) {
-    const pattern = `%${word.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-    conditions.push(sql`coalesce(${items.title}, '') || ' ' || coalesce(${items.summary}, '') not ilike ${pattern}`)
-  }
+  for (const f of q.filters ?? []) conditions.push(filterCondition(f))
 
   return db
     .select({
@@ -245,6 +244,7 @@ export async function getTimeline(userDid: string, q: FeedQuery = {}) {
       author: items.author,
       summary: items.summary,
       imageUrl: items.imageUrl,
+      categories: items.categories,
       publishedAt: items.publishedAt,
       sourceTitle: sql<string>`coalesce(${subscriptions.customTitle}, ${feeds.title}, ${feeds.url})`,
       sourceKind: feeds.kind,

@@ -8,6 +8,7 @@ export type FetchedItem = {
   author: string | null
   summary: string | null
   imageUrl: string | null
+  categories: string[]
   publishedAt: Date
 }
 

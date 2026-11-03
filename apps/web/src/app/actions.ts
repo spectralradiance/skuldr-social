@@ -4,7 +4,8 @@ import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getDb, schema } from '@/db'
-import type { Layout } from '@/db/schema'
+import type { FilterField, FilterOp, Layout } from '@/db/schema'
+import { createFilter, deleteFilter, FILTER_FIELDS, FILTER_OPS, setFilterEnabled } from '@/lib/feeds/filters'
 import { parseOpml } from '@/lib/feeds/opml'
 import {
   addSubscription,
@@ -84,21 +85,56 @@ const LAYOUTS: Layout[] = ['timeline', 'grid', 'magazine']
 export async function saveSettingsAction(form: FormData) {
   const user = await requireUser()
   const layout = String(form.get('layout'))
-  const muteWords = [
-    ...new Set(
-      String(form.get('muteWords') ?? '')
-        .split('\n')
-        .map((w) => w.trim())
-        .filter(Boolean),
-    ),
-  ].slice(0, 200)
   const db = await getDb()
   await db
     .update(schema.users)
     .set({
-      settings: { ...user.settings, layout: LAYOUTS.includes(layout as Layout) ? (layout as Layout) : 'timeline', muteWords },
+      settings: { ...user.settings, layout: LAYOUTS.includes(layout as Layout) ? (layout as Layout) : 'timeline' },
     })
     .where(eq(schema.users.did, user.did))
   revalidatePath('/', 'layout')
   redirect('/settings?saved=1')
+}
+
+export async function addFilterAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireUser()
+  const value = String(form.get('value') ?? '').trim()
+  if (!value) return { error: 'Enter some text to match.' }
+  if (value.length > 200) return { error: 'Keep it under 200 characters.' }
+
+  const field = String(form.get('field')) as FilterField
+  const op = String(form.get('op')) as FilterOp
+  if (!(field in FILTER_FIELDS) || !(op in FILTER_OPS)) return { error: 'Invalid filter.' }
+
+  // "scope" is "all", "tag:<name>" or "source:<id>".
+  const scope = String(form.get('scope') ?? 'all')
+  const scopeTag = scope.startsWith('tag:') ? scope.slice(4) : null
+  const scopeSubscriptionId = scope.startsWith('source:') ? Number(scope.slice(7)) : null
+
+  try {
+    await createFilter(user.did, {
+      field,
+      op,
+      value,
+      caseSensitive: form.get('caseSensitive') === 'on',
+      scopeTag,
+      scopeSubscriptionId: Number.isInteger(scopeSubscriptionId) ? scopeSubscriptionId : null,
+    })
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Could not save that filter.' }
+  }
+  revalidatePath('/', 'layout')
+  return { ok: 'Filter added.' }
+}
+
+export async function toggleFilterAction(form: FormData) {
+  const user = await requireUser()
+  await setFilterEnabled(user.did, Number(form.get('id')), form.get('enabled') === 'true')
+  revalidatePath('/', 'layout')
+}
+
+export async function deleteFilterAction(form: FormData) {
+  const user = await requireUser()
+  await deleteFilter(user.did, Number(form.get('id')))
+  revalidatePath('/', 'layout')
 }

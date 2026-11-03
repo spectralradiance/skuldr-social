@@ -144,3 +144,16 @@ label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 4px
   .topbar .container { gap: 12px; }
   .who .handle { display: none; }
 }
+
+/* Filters */
+.filter-builder { display: grid; grid-template-columns: 130px 170px minmax(0, 1fr) 190px; gap: 8px; align-items: end; }
+@media (max-width: 760px) { .filter-builder { grid-template-columns: 1fr 1fr; } .filter-builder .grow { grid-column: 1 / -1; } }
+.row > .grow, .grow { flex: 1; }
+.checkbox { display: inline-flex; gap: 6px; align-items: center; margin: 0; color: var(--text); }
+.filter-list { list-style: none; padding: 0; margin: 0; }
+.filter-list li { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.filter-list li.disabled .grow { opacity: 0.5; }
+.filter-list code { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; }
+.small-pill { font-size: 11px; padding: 0 8px; margin-left: 6px; }
+.item .cats { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.item .cats span { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; }

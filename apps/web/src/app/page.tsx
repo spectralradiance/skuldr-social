@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { after } from 'next/server'
 import type { Layout } from '@/db/schema'
+import { listFilters } from '@/lib/feeds/filters'
 import { getTimeline, listTags, refreshStaleFeeds, type TimelineItem } from '@/lib/feeds/service'
 import { requireUser } from '@/lib/session'
 import { refreshAction } from './actions'
@@ -51,6 +52,13 @@ function Item({ item, showImage }: { item: TimelineItem; showImage: boolean }) {
           </h3>
         )}
         {item.summary && <p>{item.summary}</p>}
+        {item.categories.length > 0 && (
+          <div className="cats">
+            {item.categories.slice(0, 4).map((c) => (
+              <span key={c}>{c}</span>
+            ))}
+          </div>
+        )}
         {!heading && item.url && (
           <a className="small" href={item.url} target="_blank" rel="noopener noreferrer">
             View on Bluesky
@@ -69,14 +77,12 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
     : (user.settings.layout ?? 'timeline')
   const before = search.before ? new Date(search.before) : undefined
 
-  const [tags, items] = await Promise.all([
-    listTags(user.did),
-    getTimeline(user.did, {
-      tag: search.tag,
-      before: before && !Number.isNaN(before.getTime()) ? before : undefined,
-      muteWords: user.settings.muteWords,
-    }),
-  ])
+  const [tags, filters] = await Promise.all([listTags(user.did), listFilters(user.did, { enabledOnly: true })])
+  const items = await getTimeline(user.did, {
+    tag: search.tag,
+    before: before && !Number.isNaN(before.getTime()) ? before : undefined,
+    filters,
+  })
 
   // Without a separate worker (embedded dev database), refresh after responding.
   if (!process.env.DATABASE_URL) after(() => refreshStaleFeeds({ userDid: user.did }))
@@ -98,6 +104,11 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           </Link>
         ))}
         <span className="spacer" />
+        {filters.length > 0 && (
+          <Link className="small muted" href="/filters">
+            {filters.length} {filters.length === 1 ? 'filter' : 'filters'} on
+          </Link>
+        )}
         <div className="segmented" aria-label="Layout">
           {LAYOUTS.map((l) => (
             <Link key={l} className={l === layout ? 'active' : ''} href={href(search, { layout: l })}>
