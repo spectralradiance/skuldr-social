@@ -9,9 +9,9 @@ See [docs/PLAN.md](docs/PLAN.md) for the plan review and roadmap.
 ## What works today
 
 - AT Protocol OAuth sign-in (no passwords stored)
-- Add sources by pasting a site, feed URL, or `@handle`; feeds are auto-discovered
+- Find sources by name (verified directory, feeds others here follow, Bluesky accounts), or paste a site, feed URL, or `@handle`; feeds are auto-discovered
 - Tags per source, tag views, and timeline / grid / magazine layouts
-- Muted words across every source
+- Content filters: contains / does not contain on title, text, author or category, case-sensitive or not, for everything, a tag, or one source
 - OPML import and export; JSON export of instance data; repo (.car) download from your PDS
 - Each upstream feed is fetched once per instance, with ETag/Last-Modified caching
 
