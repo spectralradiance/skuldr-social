@@ -64,7 +64,7 @@ export async function safeFetch(raw: string, headers: Record<string, string> = {
     const res = await fetch(url, {
       redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { 'user-agent': 'fios-feed-reader/0.1 (+https://github.com/)', ...headers },
+      headers: { 'user-agent': 'rhyza-feed-reader/0.1 (+https://github.com/)', ...headers },
     })
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
       current = new URL(res.headers.get('location')!, url).toString()

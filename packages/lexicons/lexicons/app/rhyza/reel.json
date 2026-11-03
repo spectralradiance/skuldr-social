@@ -1,6 +1,6 @@
 {
   "lexicon": 1,
-  "id": "app.fios.reel",
+  "id": "app.rhyza.reel",
   "description": "DRAFT. A short vertical video with caption. The video blob lives on the user's PDS; transcoded renditions are served by the instance.",
   "defs": {
     "main": {

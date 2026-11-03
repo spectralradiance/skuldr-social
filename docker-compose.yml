@@ -1,4 +1,4 @@
-# Self-hosted fios. Requires a domain pointing at this machine (AT Protocol
+# Self-hosted rhyza. Requires a domain pointing at this machine (AT Protocol
 # OAuth needs public HTTPS). Copy .env.docker.example to .env, fill it in, then:
 #   docker compose up -d
 services:
@@ -6,13 +6,13 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: fios
+      POSTGRES_USER: rhyza
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: fios
+      POSTGRES_DB: rhyza
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U fios']
+      test: ['CMD-SHELL', 'pg_isready -U rhyza']
       interval: 5s
       retries: 10
 
@@ -22,7 +22,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     environment: &app-env
-      DATABASE_URL: postgres://fios:${POSTGRES_PASSWORD}@postgres:5432/fios
+      DATABASE_URL: postgres://rhyza:${POSTGRES_PASSWORD}@postgres:5432/rhyza
       PUBLIC_URL: https://${DOMAIN:?set DOMAIN in .env}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       OAUTH_PRIVATE_KEYS: ${OAUTH_PRIVATE_KEYS:?set OAUTH_PRIVATE_KEYS in .env}

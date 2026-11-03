@@ -49,7 +49,7 @@ at it. This keeps costs and outbound traffic flat as users grow.
 ### 6. The lexicon namespace needs a domain you control
 NSIDs are reverse-DNS (`com.example.gallery`). Pick and register the domain before
 publishing any records — renaming lexicons later breaks every existing record. The
-code currently uses the placeholder `app.fios.*`.
+code currently uses the placeholder `app.rhyza.*`.
 
 ### 7. Smaller notes
 - **Stories:** call them "expiring on this instance", never "disappearing" (hurdle #2).

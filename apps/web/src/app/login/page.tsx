@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div>
         <h1 style={{ margin: 0 }}>Sign in</h1>
         <p className="muted">
-          Use your Bluesky or other AT Protocol account. You'll approve access on your own server — fios never sees
+          Use your Bluesky or other AT Protocol account. You'll approve access on your own server — rhyza never sees
           your password.
         </p>
       </div>

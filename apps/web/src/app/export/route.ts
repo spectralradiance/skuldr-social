@@ -8,7 +8,7 @@ export async function GET() {
   const [subscriptions, tags] = await Promise.all([listSubscriptions(user.did), listTags(user.did)])
   const body = {
     exportedAt: new Date().toISOString(),
-    format: 'fios-export/1',
+    format: 'rhyza-export/1',
     account: { did: user.did, handle: user.handle },
     settings: user.settings,
     tags: tags.map((t) => t.name),
@@ -23,7 +23,7 @@ export async function GET() {
   return new Response(JSON.stringify(body, null, 2), {
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'content-disposition': 'attachment; filename="fios-export.json"',
+      'content-disposition': 'attachment; filename="rhyza-export.json"',
     },
   })
 }

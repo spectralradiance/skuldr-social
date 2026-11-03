@@ -35,14 +35,14 @@ async function connect(): Promise<DB> {
 }
 
 // Cached on globalThis so Next.js hot reloads reuse one connection.
-const g = globalThis as unknown as { __fiosDb?: Promise<DB> }
+const g = globalThis as unknown as { __rhyzaDb?: Promise<DB> }
 
 export function getDb(): Promise<DB> {
-  g.__fiosDb ??= connect().catch((err) => {
-    g.__fiosDb = undefined
+  g.__rhyzaDb ??= connect().catch((err) => {
+    g.__rhyzaDb = undefined
     throw err
   })
-  return g.__fiosDb
+  return g.__rhyzaDb
 }
 
 export { schema }

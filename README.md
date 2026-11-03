@@ -1,4 +1,4 @@
-# fios
+# rhyza
 
 An open, self-hostable social reader on the AT Protocol. Sign in with your
 Bluesky/Atmosphere account and read Bluesky accounts, Substacks, news sites,
@@ -34,9 +34,9 @@ Other commands:
 ```bash
 npm run typecheck
 npm run build
-npm run gen-keys -w @fios/web       # OAuth signing key for production
-npm run check:oauth -w @fios/web    # sanity-check the production OAuth client config
-npm run db:generate -w @fios/web    # new migration after editing src/db/schema.ts
+npm run gen-keys -w @rhyza/web       # OAuth signing key for production
+npm run check:oauth -w @rhyza/web    # sanity-check the production OAuth client config
+npm run db:generate -w @rhyza/web    # new migration after editing src/db/schema.ts
 ```
 
 ## Self-hosting
@@ -57,7 +57,7 @@ This runs Postgres, the web app, a background feed worker, and Caddy.
 apps/web/            Next.js app, feed worker, Drizzle schema + migrations
   src/lib/feeds/     source discovery, RSS + Bluesky fetchers, SSRF-safe fetch, OPML
   src/lib/oauth.ts   AT Protocol OAuth client (loopback in dev, confidential in prod)
-packages/lexicons/   draft app.fios.* lexicons (gallery, story, reel, page, theme, subscription)
+packages/lexicons/   draft app.rhyza.* lexicons (gallery, story, reel, page, theme, subscription)
 docs/PLAN.md         plan review and phased roadmap
 ```
 

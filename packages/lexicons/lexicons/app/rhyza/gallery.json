@@ -1,6 +1,6 @@
 {
   "lexicon": 1,
-  "id": "app.fios.gallery",
+  "id": "app.rhyza.gallery",
   "description": "DRAFT. A photo gallery: an ordered set of images with captions. Clients that don't know this type can show the optional fallback post.",
   "defs": {
     "main": {

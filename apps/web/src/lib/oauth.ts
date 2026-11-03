@@ -74,7 +74,7 @@ async function createClient(): Promise<NodeOAuthClient> {
 
   const clientMetadata: OAuthClientMetadataInput = {
     client_id: `${env.publicUrl}/oauth/client-metadata.json`,
-    client_name: 'fios',
+    client_name: 'rhyza',
     client_uri: env.publicUrl,
     redirect_uris: [callbackUrl()],
     grant_types: ['authorization_code', 'refresh_token'],
@@ -91,12 +91,12 @@ async function createClient(): Promise<NodeOAuthClient> {
   return new NodeOAuthClient({ clientMetadata, keyset, stateStore, sessionStore, requestLock: requestLocalLock })
 }
 
-const g = globalThis as unknown as { __fiosOauth?: Promise<NodeOAuthClient> }
+const g = globalThis as unknown as { __rhyzaOauth?: Promise<NodeOAuthClient> }
 
 export function getOAuthClient(): Promise<NodeOAuthClient> {
-  g.__fiosOauth ??= createClient().catch((err) => {
-    g.__fiosOauth = undefined
+  g.__rhyzaOauth ??= createClient().catch((err) => {
+    g.__rhyzaOauth = undefined
     throw err
   })
-  return g.__fiosOauth
+  return g.__rhyzaOauth
 }

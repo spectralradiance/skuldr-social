@@ -9,7 +9,7 @@ type SessionData = { did?: string }
 
 export async function getSession() {
   return getIronSession<SessionData>(await cookies(), {
-    cookieName: 'fios_sid',
+    cookieName: 'rhyza_sid',
     password: env.sessionSecret,
     cookieOptions: {
       secure: env.isProd,

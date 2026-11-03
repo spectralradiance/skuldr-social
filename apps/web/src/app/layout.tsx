@@ -4,7 +4,7 @@ import { currentUser } from '@/lib/session'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'fios',
+  title: 'rhyza',
   description: 'Your feeds, your data — on the AT Protocol.',
 }
 
@@ -16,7 +16,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="topbar">
           <div className="container">
             <Link href="/" className="brand">
-              fios
+              rhyza
             </Link>
             <nav className="nav">
               {user && (

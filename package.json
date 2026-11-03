@@ -1,5 +1,5 @@
 {
-  "name": "fios",
+  "name": "rhyza",
   "private": true,
   "license": "GPL-3.0-or-later",
   "workspaces": [
@@ -7,9 +7,9 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @fios/web",
-    "build": "npm run build -w @fios/web",
-    "worker": "npm run worker -w @fios/web",
+    "dev": "npm run dev -w @rhyza/web",
+    "build": "npm run build -w @rhyza/web",
+    "worker": "npm run worker -w @rhyza/web",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }

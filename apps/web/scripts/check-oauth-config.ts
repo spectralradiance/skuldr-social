@@ -11,7 +11,7 @@ const mem = () => {
 const client = new NodeOAuthClient({
   clientMetadata: {
     client_id: `${base}/oauth/client-metadata.json`,
-    client_name: 'fios',
+    client_name: 'rhyza',
     client_uri: base,
     redirect_uris: [`${base}/oauth/callback`],
     grant_types: ['authorization_code', 'refresh_token'],
