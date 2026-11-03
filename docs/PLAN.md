@@ -86,18 +86,25 @@ code currently uses the placeholder `app.rhyza.*`.
 - [x] Shared feed fetching with conditional requests; background worker
 - [x] User tags on sources; tag views
 - [x] Layouts: timeline, grid, magazine
-- [x] Mute words
+- [x] Content filters: contains / does not contain on any field, title, text,
+      author or category; optional case sensitivity; scoped to all, a tag, or a source
+- [x] Item categories (RSS/Atom `<category>`, Bluesky hashtags)
+- [x] Source search: bundled directory of verified feeds + feeds followed on the
+      instance + Bluesky account typeahead
 - [x] OPML import/export
 - [x] Data export (instance JSON + repo CAR from the PDS)
 - [~] Docker Compose with Caddy TLS — written, not yet run (no Docker on the dev machine)
-- [ ] Rule-based tagging (by keyword / content type)
+- [ ] Rule-based tagging (by keyword / content type) — reuse the filter matcher
+- [ ] Filter options: whole-word match, regex (with a timeout), "matches any of" lists
+- [ ] Directory: browse by category; pull in larger public lists; community submissions
 - [ ] Bluesky home timeline and custom feed generators as sources
 - [ ] Full-text reading view (needs an HTML sanitizer; items are plain-text summaries today)
 - [ ] Image proxy, so feed images don't reveal readers' IPs to every source
 
-**Phase 1b — Personal site and themes**
-- [ ] Public profile site at `/@handle` from the user's records
+**Phase 1b — Personal site and themes** (first steps of the page builder below)
+- [ ] Section renderer + public site at `/@handle`
 - [ ] Theme tokens with draft → preview → publish and version history
+- [ ] Form-based section editing (sidebar), before inline editing
 - [ ] Fly.io/Railway deploy templates
 - [ ] Photo galleries (custom lexicon, S3/MinIO media)
 
@@ -107,3 +114,45 @@ saved views, template gallery, admin dashboard and moderation.
 
 **Phase 3 — Ecosystem**: AI editing (safe mode first, then sandboxed components),
 feed builder UI, plugins, Jetstream AppView, ActivityPub via Fedify.
+
+## Long-term: page builder
+
+Goal: a site builder in the spirit of Google Sites — pick a template, add
+sections from a library, click on text to edit it in place, change the theme,
+publish. It's the same machinery the AI editor needs later, so it's worth
+designing once.
+
+### Principles
+
+1. **Structured content, never raw HTML.** A page is a list of *sections*;
+   each section is a known type with typed fields. No user HTML/JS, so pages
+   are safe to render on any instance and to show other visitors (hurdle #3).
+2. **One renderer.** The same React components render the editor canvas, the
+   preview and the public site. Editing is the live page plus edit affordances,
+   not a separate form.
+3. **Drafts are private, published is public.** Autosaving drafts and history
+   live in the instance database. *Publish* writes records to the user's PDS.
+   Drafts must never touch the repo: it's public.
+4. **Templates are data.** A template is a page (or a set of pages) plus theme
+   tokens, published as a record anyone can install.
+
+### Pieces
+
+| Piece | Approach |
+| --- | --- |
+| Section library | Built-ins first: hero, text, image + text, gallery, links, columns, feed (a tag's latest items), embed (allow-listed: YouTube, Bluesky post, map), contact. Each = schema + component + default content + thumbnail. |
+| Inline text editing | ProseMirror-based editor (TipTap) limited to a small mark set (bold, italic, link, headings, lists). Stored as structured rich text, not HTML/Markdown. Replace `markdownBlock` in `app.rhyza.page` with this format before anything is published. |
+| Layout editing | Add/reorder/duplicate/delete sections (dnd-kit); per-section settings panel (alignment, background, spacing, variant). Columns are a section type, not free positioning: keeps pages responsive. |
+| Theme | The existing token set (colors, fonts, radius, width) edited in a side panel with live preview. |
+| Drafts and history | `site_drafts` table: JSON document per page + revision rows. Undo/redo in the client; "restore version" from history. |
+| Publish | Validate against the lexicon, then write `app.rhyza.page` / `app.rhyza.theme` records. Instances render `/@handle` from the published records, so the site works on any instance. |
+| Templates gallery | `app.rhyza.template` records (sections + theme + preview image), browsable and installable. |
+| AI (Phase 3) | The model outputs a change set against the same section schema (e.g. "set theme.fontBody", "insert section after X"). It lands as a draft revision like any manual edit. |
+
+### Order of work
+
+1. Section schema + renderer + `/@handle` public page (read-only, from records).
+2. Sidebar editing of sections and theme, with drafts, history and publish.
+3. Inline text editing and drag-to-reorder on the live canvas.
+4. Template library and sharing.
+5. Custom domains per user site (Caddy on-demand TLS).
