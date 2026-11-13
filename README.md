@@ -1,18 +1,25 @@
-# rhyza
+# Skuldr Social (rhyza)
 
-An open, self-hostable social reader on the AT Protocol. Sign in with your
-Bluesky/Atmosphere account and read Bluesky accounts, Substacks, news sites,
-YouTube channels and Mastodon profiles in one feed, organized by your own tags.
+An open, self-hostable place to publish and connect on the AT Protocol. Sign in with
+your Bluesky/Atmosphere account, follow people, post and reply, and build a personal
+site from pages, galleries and stories that live in your own repo.
 
-See [docs/PLAN.md](docs/PLAN.md) for the plan review and roadmap.
+Skuldr is one of three Norn apps: **Urdr Reader** is for reading, **Verdandi Writer**
+for writing, and Skuldr for publishing and people. See [docs/PLAN.md](docs/PLAN.md)
+for the plan and roadmap.
 
 ## What works today
 
 - AT Protocol OAuth sign-in (no passwords stored)
+- JSON export of instance data; repo (.car) download from your PDS
+
+This repo started as a social feed reader. Those features still work here, but they are
+moving to Urdr Reader and will be removed once it has them:
+
 - Find sources by name (verified directory, feeds others here follow, Bluesky accounts), or paste a site, feed URL, or `@handle`; feeds are auto-discovered
 - Tags per source, tag views, and timeline / grid / magazine layouts
 - Content filters: contains / does not contain on title, text, author or category, case-sensitive or not, for everything, a tag, or one source
-- OPML import and export; JSON export of instance data; repo (.car) download from your PDS
+- OPML import and export
 - Each upstream feed is fetched once per instance, with ETag/Last-Modified caching
 
 ## Local development
@@ -55,7 +62,7 @@ This runs Postgres, the web app, a background feed worker, and Caddy.
 
 ```
 apps/web/            Next.js app, feed worker, Drizzle schema + migrations
-  src/lib/feeds/     source discovery, RSS + Bluesky fetchers, SSRF-safe fetch, OPML
+  src/lib/feeds/     source discovery, RSS + Bluesky fetchers, SSRF-safe fetch, OPML (moving to Urdr)
   src/lib/oauth.ts   AT Protocol OAuth client (loopback in dev, confidential in prod)
 packages/lexicons/   draft app.rhyza.* lexicons (gallery, story, reel, page, theme, subscription)
 docs/PLAN.md         plan review and phased roadmap

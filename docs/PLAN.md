@@ -1,31 +1,46 @@
-# Plan Review and Phased Build
+# Skuldr Social: Plan and Phased Build
 
-This reviews *Open Social Platform on AT Protocol — Project Plan* and turns it into
-buildable phases. The original plan is good: priorities are explicit, the hurdles
-section is honest, and it already calls for a narrow MVP. The notes below are the
-places where the plan contradicts itself or underestimates something.
+Skuldr Social (repo: rhyza) is one of the three Norn apps. **Skuldr is where you publish
+and talk with people.** Urdr Reader is where you read, and Verdandi Writer is where you
+write. Skuldr hands off to them instead of copying them. See *The Norn Apps: Feature
+Boundaries* (Nov 12, 2026) for the split.
+
+This started as a review of *Open Social Platform on AT Protocol — Project Plan*. It was
+updated on Nov 13, 2026 to match the feature boundaries: the consolidated feed reader,
+which was the MVP, moves to Urdr Reader.
+
+## Scope
+
+| Skuldr owns | Hands off to |
+| --- | --- |
+| Identity and sign-in (AT Protocol OAuth) | Urdr may reuse it to sync |
+| Posting, replies, quotes, likes, follows | |
+| Bluesky accounts as *people* you follow, with threads | |
+| ActivityPub (Mastodon) bridge | |
+| Personal site: pages, galleries, stories, themes | Verdandi sends finished drafts in |
+| A share URL that starts a post with text prefilled | Called by Urdr and Verdandi |
+| Data export (repo .car, JSON) | |
+| | **Urdr:** RSS, Substack, news and YouTube feeds; OPML; tags and filter rules on feeds; full-text reading; newsletters |
+| | **Verdandi:** long-form writing, AI drafting and analysis |
+
+Rule of thumb: if it means *other people*, it's here. If it means *staying in a long
+piece of text*, it's Urdr's or Verdandi's.
 
 ## Review
 
-### 1. The MVP doesn't match the stated priorities
-Priorities rank **ownership → consolidated feed → AI editing**, but the Phase 1 list
-leads with "profile website, posts, photo galleries". Galleries need custom lexicons,
-media storage and an AppView (Jetstream indexing) — the most expensive part of the
-stack — while the feed reader needs none of that.
+### 1. The MVP is publishing and people, not the feed
+The first version of this plan made the consolidated feed the MVP. With reading moved to
+Urdr, the MVP is: sign in → follow people → read their posts and threads → post, reply
+and quote → a personal site at `/@handle`. Galleries and themes follow.
 
-**Recommendation:** the consolidated feed *is* the MVP's defining feature (this also
-answers the first open question). Ship: login → add sources → tag → unified feed in
-three layouts → mute → OPML. Profile site and themes come second in Phase 1;
-galleries move to the end of Phase 1 or to Phase 2.
+The feed engine built in Phase 1a is not wasted: it moves to Urdr, along with the SSRF-safe
+fetch layer, which Skuldr keeps using for link previews (see *Shared packages*).
 
-### 2. Feed data isn't owned by the user
-Subscriptions, tags and mute rules live in the instance's Postgres. That contradicts
-principle #1: switching instances loses your feed setup. But putting them in the PDS
-makes them **public** (repos are public), which leaks reading habits.
-
-**Recommendation:** Postgres is the working store; portability comes from OPML +
-a JSON export of tags/rules in Phase 1. Later, offer an *opt-in* "sync my setup to my
-PDS" using `<ns>.feed.subscription` records, with a clear "this is public" label.
+### 2. Feed setup ownership moves with the feed
+Subscriptions, tags and mute rules were the instance's Postgres data, and the plan was an
+opt-in `<ns>.feed.subscription` record to carry them between instances. That record is a
+feed-source record (RSS URL, Bluesky account or feed generator), so it now belongs to
+Urdr. It stays in the shared lexicons package, still opt-in and still labelled public.
 
 ### 3. Self-hosting needs a public HTTPS domain
 AT Protocol OAuth requires a confidential client with `client-metadata.json` served
@@ -34,29 +49,28 @@ dependency for the "instance in 15 minutes" metric.
 
 **Recommendation:** the Docker Compose bundle includes Caddy for automatic TLS, and
 the docs say up front that you need a domain. Local dev uses the loopback client.
+Desktop and mobile apps let you choose which instance to sign in to.
 
 ### 4. Jetstream and an AppView aren't needed for the MVP
-Reading AT Protocol accounts and feeds works through the public Bluesky AppView
-(`getAuthorFeed`, `getFeed`). Our own indexer is only needed once custom records
-(galleries, pages) have to be *discoverable by others*. Defer it; keep the protocol
-access behind one module (hurdle #10).
+Reading accounts, threads and the home timeline, and writing posts, all work through the
+user's PDS and the public Bluesky AppView. Our own indexer is only needed once custom
+records (galleries, pages) have to be *discoverable by others*. Defer it; keep the
+protocol access behind one module (hurdle #10).
 
-### 5. Fetch each RSS feed once per instance
-Many users will subscribe to the same Substack. Model a shared `feeds` table (one row
-per URL, fetched once with ETag/Last-Modified) and per-user `subscriptions` pointing
-at it. This keeps costs and outbound traffic flat as users grow.
-
-### 6. The lexicon namespace needs a domain you control
+### 5. The lexicon namespace needs a domain you control
 NSIDs are reverse-DNS (`com.example.gallery`). Pick and register the domain before
 publishing any records — renaming lexicons later breaks every existing record. The
-code currently uses the placeholder `app.rhyza.*`.
+code currently uses the placeholder `app.rhyza.*`. The lexicons become a shared package,
+because Verdandi's publish action and Urdr's opt-in sync write the same record types.
 
-### 7. Smaller notes
+### 6. Smaller notes
 - **Stories:** call them "expiring on this instance", never "disappearing" (hurdle #2).
-- **Newsletter inbox:** inbound email brings spam and abuse handling; Phase 2 is right.
-- **Mastodon via RSS:** works today (`https://instance/@user.rss`); no extra work.
-- **Metrics:** add a user-facing one, e.g. "weekly active readers who've added ≥3
-  non-Bluesky sources" — it measures whether the consolidated feed is working.
+- **Newsletter inbox:** reading newsletters is Urdr's job. If it's built, it's built
+  there; it's no longer on this roadmap.
+- **Mastodon:** profiles are an RSS source type today. Whether they stay as feeds in Urdr
+  or become people you follow here (through ActivityPub) is an open question.
+- **Metrics:** replace the feed metric with "weekly active people who posted or replied
+  at least once" and "personal sites published".
 - **License:** GPL-3.0-or-later. Note the GPL's obligations trigger on
   *distribution*; someone running a modified fork as a hosted service without
   distributing it isn't required to share changes (that's the gap AGPL closes).
@@ -65,55 +79,95 @@ code currently uses the placeholder `app.rhyza.*`.
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Web framework | Next.js (App Router) | React carries over to Expo later |
+| Web framework | Next.js (App Router) | Server app is Skuldr's natural home |
 | Database | Postgres via Drizzle ORM; embedded PGlite when `DATABASE_URL` is unset | zero-setup dev, same SQL in prod |
 | Sessions | Encrypted cookie (iron-session) holding the DID; OAuth tokens in Postgres | tokens never reach the browser |
-| RSS | `rss-parser` in a worker process | same image as web, different command |
+| Desktop and mobile | Thin Electron wrapper pointing at your instance; Capacitor for Android and iOS | One desktop toolchain across all three Norn apps |
 | Layout | npm workspaces: `apps/web`, `packages/lexicons` | small, easy to fork |
 
 ## Phases
 
-**Phase 0 — Foundations (this commit)**
+**Phase 0 — Foundations**
 - [x] Repo scaffold, Postgres schema, migrations
 - [x] AT Protocol OAuth login (loopback client in dev, confidential client in prod)
 - [x] Draft lexicons: gallery, story, reel, page, theme, feed subscription
-- [ ] AI-to-draft pipeline limited to theme tokens (spike)
 - [x] License: GPL-3.0-or-later
+- [ ] Register the lexicon domain and move `app.rhyza.*` to it before any records are published
 - [ ] Governance (lexicon changes, template gallery)
 
-**Phase 1a — Consolidated feed (the MVP)**
+**Built here, moving to Urdr Reader** (was Phase 1a, "Consolidated feed")
+
+Done in this repo; Urdr takes it over. Remove each piece from Skuldr once Urdr has it.
 - [x] Sources: RSS/Atom (Substack, YouTube, Mastodon, news) and Bluesky accounts
 - [x] Shared feed fetching with conditional requests; background worker
 - [x] User tags on sources; tag views
 - [x] Layouts: timeline, grid, magazine
-- [x] Content filters: contains / does not contain on any field, title, text,
-      author or category; optional case sensitivity; scoped to all, a tag, or a source
+- [x] Content filters (contains / does not contain, by field, scoped to all, a tag, or a source)
 - [x] Item categories (RSS/Atom `<category>`, Bluesky hashtags)
-- [x] Source search: bundled directory of verified feeds + feeds followed on the
-      instance + Bluesky account typeahead
+- [x] Source search: bundled directory + feeds followed on the instance + Bluesky typeahead
 - [x] OPML import/export
+- [ ] Urdr has the feed engine → remove RSS, Substack, news and YouTube sources, OPML,
+      feed tags and filters, and the directory from Skuldr
+- [ ] Update the README and the signed-in home page to "publish and connect"
+
+Not started, now Urdr's: rule-based tagging, more filter options, directory browsing,
+full-text reading view, and the image proxy for feed images.
+
+**Phase 1 — Connect (the MVP)**
 - [x] Data export (instance JSON + repo CAR from the PDS)
 - [~] Docker Compose with Caddy TLS — written, not yet run (no Docker on the dev machine)
-- [ ] Rule-based tagging (by keyword / content type) — reuse the filter matcher
-- [ ] Filter options: whole-word match, regex (with a timeout), "matches any of" lists
-- [ ] Directory: browse by category; pull in larger public lists; community submissions
-- [ ] Bluesky home timeline and custom feed generators as sources
-- [ ] Full-text reading view (needs an HTML sanitizer; items are plain-text summaries today)
-- [ ] Image proxy, so feed images don't reveal readers' IPs to every source
+- [ ] Bluesky accounts as people: follow and unfollow, home timeline, profiles
+- [ ] Threads and replies
+- [ ] Compose posts, replies and quotes (with link cards; reuse the SSRF-safe fetch for previews)
+- [ ] Likes and reposts
+- [ ] Share URL: `/share?text=…&url=…` opens the composer prefilled. Urdr and Verdandi link to it
+- [ ] "Open in Urdr" on posted links, for the clean full-text view
 
 **Phase 1b — Personal site and themes** (first steps of the page builder below)
 - [ ] Section renderer + public site at `/@handle`
 - [ ] Theme tokens with draft → preview → publish and version history
 - [ ] Form-based section editing (sidebar), before inline editing
+- [ ] Receive drafts from Verdandi as page or story drafts (see *Handoffs*)
 - [ ] Fly.io/Railway deploy templates
 - [ ] Photo galleries (custom lexicon, S3/MinIO media)
 
-**Phase 2 — Rich media and privacy**: stories, reels + video pipeline, audience and
-threadgate controls with honest "public vs restricted" labels, newsletter inbox,
-saved views, template gallery, admin dashboard and moderation.
+**Phase 2 — Fediverse, rich media and privacy**
+- [ ] ActivityPub: decide bridge (Bridgy Fed) or native (Fedify), so Mastodon people can
+      follow and be followed
+- [ ] Stories, reels + video pipeline
+- [ ] Audience and threadgate controls with honest "public vs restricted" labels
+- [ ] Template gallery, admin dashboard and moderation
 
-**Phase 3 — Ecosystem**: AI editing (safe mode first, then sandboxed components),
-feed builder UI, plugins, Jetstream AppView, ActivityPub via Fedify.
+**Phase 3 — Ecosystem**: Bluesky custom feed generators (following and building them),
+plugins, Jetstream AppView, AI site editing (see open questions).
+
+**Platforms**
+- [ ] Capacitor app for Android and iOS: push notifications, the system share sheet, and
+      OAuth redirect back into the app through a custom URL scheme or universal link
+- [ ] Electron wrapper for desktop that asks which instance to use
+- [ ] Apple and Google developer accounts; Windows code signing and macOS notarization
+
+## Handoffs
+
+Each handoff is a one-way send, so Skuldr works installed alone.
+
+| From | To | What moves | How |
+| --- | --- | --- | --- |
+| Urdr | Skuldr | A link or quote to share | Share URL with prefilled text |
+| Verdandi | Skuldr | A finished draft | Becomes a page or story **draft**; you publish it here |
+| Skuldr | Urdr | A link someone posted | Opens in Urdr's full-text view |
+
+Verdandi never posts directly: publishing goes through Skuldr so identity and the site
+live in one place. Until Skuldr's share URL exists, Urdr shares through Bluesky's compose
+intent.
+
+## Shared packages
+
+- **Lexicons** (`packages/lexicons`): page, story, gallery, reel, theme, template, and the
+  opt-in feed subscription. Verdandi's publish action and Skuldr agree on the format here.
+- **Fetch and extract**: the SSRF-safe fetch layer and Readability extraction. Urdr owns
+  it; Skuldr uses it for link previews.
+- **AT Protocol identity**: one sign-in, so Urdr can later sync its shelf and highlights.
 
 ## Long-term: page builder
 
@@ -135,24 +189,37 @@ designing once.
    Drafts must never touch the repo: it's public.
 4. **Templates are data.** A template is a page (or a set of pages) plus theme
    tokens, published as a record anyone can install.
+5. **Long text comes from Verdandi.** The builder edits layout and short copy (headings,
+   captions, bios). Essays and long pages are written in Verdandi and arrive as drafts.
 
 ### Pieces
 
 | Piece | Approach |
 | --- | --- |
-| Section library | Built-ins first: hero, text, image + text, gallery, links, columns, feed (a tag's latest items), embed (allow-listed: YouTube, Bluesky post, map), contact. Each = schema + component + default content + thumbnail. |
-| Inline text editing | ProseMirror-based editor (TipTap) limited to a small mark set (bold, italic, link, headings, lists). Stored as structured rich text, not HTML/Markdown. Replace `markdownBlock` in `app.rhyza.page` with this format before anything is published. |
+| Section library | Built-ins first: hero, text, image + text, gallery, links, columns, recent posts (your latest posts), embed (allow-listed: YouTube, Bluesky post, map), contact. Each = schema + component + default content + thumbnail. The old "feed" section showed a tag's feed items; tags move to Urdr, so it becomes "recent posts". |
+| Inline text editing | ProseMirror-based editor (TipTap) limited to a small mark set (bold, italic, link, headings, lists). Stored as structured rich text, not HTML/Markdown. Replace `markdownBlock` in `app.rhyza.page` with this format before anything is published. The lexicons package ships a Markdown → rich text converter so Verdandi's Markdown drafts import cleanly. |
 | Layout editing | Add/reorder/duplicate/delete sections (dnd-kit); per-section settings panel (alignment, background, spacing, variant). Columns are a section type, not free positioning: keeps pages responsive. |
 | Theme | The existing token set (colors, fonts, radius, width) edited in a side panel with live preview. |
-| Drafts and history | `site_drafts` table: JSON document per page + revision rows. Undo/redo in the client; "restore version" from history. |
+| Drafts and history | `site_drafts` table: JSON document per page + revision rows. Undo/redo in the client; "restore version" from history. Verdandi drafts land here. |
 | Publish | Validate against the lexicon, then write `app.rhyza.page` / `app.rhyza.theme` records. Instances render `/@handle` from the published records, so the site works on any instance. |
 | Templates gallery | `app.rhyza.template` records (sections + theme + preview image), browsable and installable. |
-| AI (Phase 3) | The model outputs a change set against the same section schema (e.g. "set theme.fontBody", "insert section after X"). It lands as a draft revision like any manual edit. |
+| AI (Phase 3, open question) | The model outputs a change set against the same section schema (e.g. "set theme.fontBody", "insert section after X"). It lands as a draft revision like any manual edit. |
 
 ### Order of work
 
 1. Section schema + renderer + `/@handle` public page (read-only, from records).
 2. Sidebar editing of sections and theme, with drafts, history and publish.
-3. Inline text editing and drag-to-reorder on the live canvas.
-4. Template library and sharing.
-5. Custom domains per user site (Caddy on-demand TLS).
+3. Import a Verdandi draft as a page or story draft.
+4. Inline text editing and drag-to-reorder on the live canvas.
+5. Template library and sharing.
+6. Custom domains per user site (Caddy on-demand TLS).
+
+## Open questions
+
+- [ ] **Mastodon:** people you follow here (through ActivityPub), or feeds in Urdr?
+- [ ] **ActivityPub:** Bridgy Fed or native Fedify?
+- [ ] **AI site editing:** the boundaries give AI to Verdandi only. Keep a narrow,
+      layout-and-theme-only AI here, or drop it and leave all AI in Verdandi?
+- [ ] **Verdandi → Skuldr transport:** Verdandi calls Skuldr's API with a draft (needs
+      Verdandi to sign in to your instance), or opens Skuldr with the draft attached
+      (deep link or file upload)?
