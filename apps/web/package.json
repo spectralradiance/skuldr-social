@@ -10,6 +10,7 @@
     "worker": "tsx src/worker/index.ts",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "gen-keys": "tsx scripts/gen-keys.ts",
     "check:oauth": "tsx scripts/check-oauth-config.ts",
     "build:directory": "tsx scripts/build-directory.ts"
@@ -35,6 +36,6 @@
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "~6.0.2"
   }
 }

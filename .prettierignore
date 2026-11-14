@@ -1,0 +1,8 @@
+*.md
+LICENSE
+LICENSE-EXCEPTION
+package-lock.json
+.next/
+.data/
+apps/web/drizzle/
+apps/web/next-env.d.ts

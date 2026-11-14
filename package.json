@@ -10,6 +10,19 @@
     "dev": "npm run dev -w @rhyza/web",
     "build": "npm run build -w @rhyza/web",
     "worker": "npm run worker -w @rhyza/web",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test --workspaces --if-present",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test"
+  },
+  "prettier": "@norn-apps/config/prettier",
+  "devDependencies": {
+    "@norn-apps/config": "^0.1.2",
+    "oxlint": "^1.93.0",
+    "prettier": "^3.10.1",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
   }
 }

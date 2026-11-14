@@ -1,0 +1,4 @@
+{
+  "extends": ["./node_modules/@norn-apps/config/oxlint/react.json"],
+  "env": { "node": true }
+}
