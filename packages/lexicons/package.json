@@ -1,9 +1,0 @@
-{
-  "name": "@rhyza/lexicons",
-  "private": true,
-  "license": "GPL-3.0-or-later",
-  "description": "Draft AT Protocol lexicons for Skuldr Social. NSIDs are app.skuldr.*, from the skuldr.app domain.",
-  "files": [
-    "lexicons"
-  ]
-}

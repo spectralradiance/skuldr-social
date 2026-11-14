@@ -60,8 +60,9 @@ protocol access behind one module (hurdle #10).
 ### 5. The lexicon namespace needs a domain you control
 NSIDs are reverse-DNS (`com.example.gallery`). Pick and register the domain before
 publishing any records — renaming lexicons later breaks every existing record. The
-code used the placeholder `app.rhyza.*`; since Nov 13 it uses `app.skuldr.*`, from `skuldr.app`. The lexicons become a shared package,
-because Verdandi's publish action and Urdr's opt-in sync write the same record types.
+code used the placeholder `app.rhyza.*`; since Nov 13 it uses `app.skuldr.*`, from `skuldr.app`. The lexicons are now a shared package,
+`@norn-apps/atproto-lexicons` in norns-kit, because Verdandi's publish action and Urdr's
+opt-in sync write the same record types.
 
 ### 6. Smaller notes
 - **Stories:** call them "expiring on this instance", never "disappearing" (hurdle #2).
@@ -84,7 +85,7 @@ because Verdandi's publish action and Urdr's opt-in sync write the same record t
 | Database | Postgres via Drizzle ORM; embedded PGlite when `DATABASE_URL` is unset | zero-setup dev, same SQL in prod |
 | Sessions | Encrypted cookie (iron-session) holding the DID; OAuth tokens in Postgres | tokens never reach the browser |
 | Desktop and mobile | Thin Electron wrapper pointing at your instance; Capacitor for Android and iOS | One desktop toolchain across all three Norn apps |
-| Layout | npm workspaces: `apps/web`, `packages/lexicons` | small, easy to fork |
+| Layout | npm workspace `apps/web`; lexicons from `@norn-apps/atproto-lexicons` | small, easy to fork |
 
 ## Phases
 
@@ -168,7 +169,7 @@ intent.
 
 ## Shared packages
 
-- **Lexicons** (`packages/lexicons`): page, story, gallery, reel, theme, template, and the
+- **Lexicons** (`@norn-apps/atproto-lexicons`, in norns-kit): page, story, gallery, reel, theme, template, and the
   opt-in feed subscription. Verdandi's publish action and Skuldr agree on the format here.
 - **Fetch and extract**: the SSRF-safe fetch layer and Readability extraction. Urdr owns
   it; Skuldr uses it for link previews.

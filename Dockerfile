@@ -3,7 +3,6 @@ FROM node:24-alpine AS deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
-COPY packages/lexicons/package.json packages/lexicons/
 RUN npm ci
 
 FROM deps AS build

@@ -64,9 +64,12 @@ This runs Postgres, the web app, a background feed worker, and Caddy.
 apps/web/            Next.js app, feed worker, Drizzle schema + migrations
   src/lib/feeds/     source discovery, RSS + Bluesky fetchers, SSRF-safe fetch, OPML (moving to Urdr)
   src/lib/oauth.ts   AT Protocol OAuth client (loopback in dev, confidential in prod)
-packages/lexicons/   draft app.skuldr.* lexicons (gallery, story, reel, page, theme, subscription)
 docs/PLAN.md         plan review and phased roadmap
 ```
+
+The draft `app.skuldr.*` lexicons (feed subscription, page, story, gallery, reel, theme) live
+in [norns-kit](https://github.com/spectralradiance/norns-kit/tree/main/packages/atproto-lexicons)
+as `@norn-apps/atproto-lexicons`, shared with the other Norn apps.
 
 ## License
 
