@@ -12,13 +12,22 @@
         "properties": {
           "title": { "type": "string", "maxLength": 3000, "maxGraphemes": 300 },
           "description": { "type": "string", "maxLength": 30000, "maxGraphemes": 3000 },
-          "images": { "type": "array", "minLength": 1, "maxLength": 100, "items": { "type": "ref", "ref": "#image" } },
+          "images": {
+            "type": "array",
+            "minLength": 1,
+            "maxLength": 100,
+            "items": { "type": "ref", "ref": "#image" }
+          },
           "fallbackPost": {
             "type": "ref",
             "ref": "com.atproto.repo.strongRef",
             "description": "app.bsky.feed.post shown by clients that don't understand galleries."
           },
-          "langs": { "type": "array", "maxLength": 3, "items": { "type": "string", "format": "language" } },
+          "langs": {
+            "type": "array",
+            "maxLength": 3,
+            "items": { "type": "string", "format": "language" }
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }

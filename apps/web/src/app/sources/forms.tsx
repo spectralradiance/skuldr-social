@@ -29,7 +29,9 @@ export function AddSourceForm() {
     <form action={action} className="stack">
       <div className="row">
         <div className="grow">
-          <label htmlFor="source">Find a source, or paste a website, feed URL, or Bluesky handle</label>
+          <label htmlFor="source">
+            Find a source, or paste a website, feed URL, or Bluesky handle
+          </label>
           <SourceSearch key={added} onPicked={() => tagsRef.current?.focus()} />
         </div>
         <div style={{ width: 220 }}>
@@ -52,7 +54,13 @@ export function ImportOpmlForm() {
       <div className="row">
         <div className="grow">
           <label htmlFor="opml">Import subscriptions from another reader (OPML)</label>
-          <input id="opml" name="opml" type="file" accept=".opml,.xml,text/xml,application/xml" required />
+          <input
+            id="opml"
+            name="opml"
+            type="file"
+            accept=".opml,.xml,text/xml,application/xml"
+            required
+          />
         </div>
         <button type="submit" disabled={pending}>
           {pending ? 'Importing…' : 'Import'}

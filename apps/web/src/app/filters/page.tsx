@@ -10,7 +10,11 @@ const toOptions = <K extends string>(m: Record<K, string>) =>
 
 export default async function FiltersPage() {
   const user = await requireUser()
-  const [filters, tags, subs] = await Promise.all([listFilters(user.did), listTags(user.did), listSubscriptions(user.did)])
+  const [filters, tags, subs] = await Promise.all([
+    listFilters(user.did),
+    listTags(user.did),
+    listSubscriptions(user.did),
+  ])
   const sourceName = new Map(subs.map((s) => [s.id, s.customTitle ?? s.title ?? s.url]))
 
   return (
@@ -18,9 +22,10 @@ export default async function FiltersPage() {
       <div>
         <h1 style={{ marginBottom: 4 }}>Filters</h1>
         <p className="muted" style={{ margin: 0 }}>
-          Every item must pass every filter that applies to it. Use <em>does not contain</em> to hide things, and{' '}
-          <em>contains</em> to keep only matching items from a source or tag. <em>Category</em> matches the topics
-          a feed attaches to each item (RSS categories, Bluesky hashtags).
+          Every item must pass every filter that applies to it. Use <em>does not contain</em> to
+          hide things, and <em>contains</em> to keep only matching items from a source or tag.{' '}
+          <em>Category</em> matches the topics a feed attaches to each item (RSS categories, Bluesky
+          hashtags).
         </p>
       </div>
 
@@ -30,7 +35,10 @@ export default async function FiltersPage() {
           ops={toOptions(FILTER_OPS)}
           scopes={[
             { label: 'Tag', options: tags.map((t) => ({ value: `tag:${t.name}`, label: t.name })) },
-            { label: 'Source', options: subs.map((s) => ({ value: `source:${s.id}`, label: sourceName.get(s.id)! })) },
+            {
+              label: 'Source',
+              options: subs.map((s) => ({ value: `source:${s.id}`, label: sourceName.get(s.id)! })),
+            },
           ]}
         />
       </div>
@@ -42,8 +50,8 @@ export default async function FiltersPage() {
           {filters.map((f) => (
             <li key={f.id} className={f.enabled ? '' : 'disabled'}>
               <span className="grow">
-                <strong>{FILTER_FIELDS[f.field as FilterField]}</strong> {FILTER_OPS[f.op as FilterOp]}{' '}
-                <code>{f.value}</code>
+                <strong>{FILTER_FIELDS[f.field as FilterField]}</strong>{' '}
+                {FILTER_OPS[f.op as FilterOp]} <code>{f.value}</code>
                 {f.caseSensitive && <span className="pill small-pill">match case</span>}
                 <span className="muted small">
                   {' '}

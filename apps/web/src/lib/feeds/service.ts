@@ -15,10 +15,14 @@ const HANDLE_RE = /^@?([a-z0-9-]+\.)+[a-z]{2,}$/i
  * (OPML import) the URL is used as-is rather than discovered, so a feed that's
  * temporarily down is still subscribed and retried later.
  */
-export async function resolveSource(input: string, { isFeedUrl = false } = {}): Promise<{ kind: FeedKind; url: string }> {
+export async function resolveSource(
+  input: string,
+  { isFeedUrl = false } = {},
+): Promise<{ kind: FeedKind; url: string }> {
   const raw = input.trim()
   const bskyProfile = raw.match(/^https?:\/\/bsky\.app\/profile\/([^/?#]+)/i)?.[1]
-  const isHandle = HANDLE_RE.test(raw) && (raw.startsWith('@') || raw.toLowerCase().endsWith('.bsky.social'))
+  const isHandle =
+    HANDLE_RE.test(raw) && (raw.startsWith('@') || raw.toLowerCase().endsWith('.bsky.social'))
   if (bskyProfile || raw.startsWith('did:') || isHandle) {
     const account = await resolveBskyAccount((bskyProfile ?? raw).replace(/^@/, ''))
     return { kind: 'bsky_author', url: account.did }
@@ -51,7 +55,10 @@ export async function addSubscription(
   const [sub] = await db
     .insert(subscriptions)
     .values({ userDid, feedId: feed.id })
-    .onConflictDoUpdate({ target: [subscriptions.userDid, subscriptions.feedId], set: { feedId: feed.id } })
+    .onConflictDoUpdate({
+      target: [subscriptions.userDid, subscriptions.feedId],
+      set: { feedId: feed.id },
+    })
     .returning()
   if (tagNames.length) await setSubscriptionTags(userDid, sub.id, tagNames, { merge: true })
   return sub
@@ -59,7 +66,9 @@ export async function addSubscription(
 
 export async function removeSubscription(userDid: string, subscriptionId: number) {
   const db = await getDb()
-  await db.delete(subscriptions).where(and(eq(subscriptions.id, subscriptionId), eq(subscriptions.userDid, userDid)))
+  await db
+    .delete(subscriptions)
+    .where(and(eq(subscriptions.id, subscriptionId), eq(subscriptions.userDid, userDid)))
 }
 
 export function normalizeTags(names: string[]) {
@@ -81,13 +90,20 @@ export async function setSubscriptionTags(
 
   const names = normalizeTags(rawNames)
   if (names.length) {
-    await db.insert(tags).values(names.map((name) => ({ userDid, name }))).onConflictDoNothing()
+    await db
+      .insert(tags)
+      .values(names.map((name) => ({ userDid, name })))
+      .onConflictDoNothing()
   }
   const tagRows = names.length
-    ? await db.select().from(tags).where(and(eq(tags.userDid, userDid), inArray(tags.name, names)))
+    ? await db
+        .select()
+        .from(tags)
+        .where(and(eq(tags.userDid, userDid), inArray(tags.name, names)))
     : []
 
-  if (!merge) await db.delete(subscriptionTags).where(eq(subscriptionTags.subscriptionId, subscriptionId))
+  if (!merge)
+    await db.delete(subscriptionTags).where(eq(subscriptionTags.subscriptionId, subscriptionId))
   if (tagRows.length) {
     await db
       .insert(subscriptionTags)
@@ -112,7 +128,10 @@ export async function refreshFeed(feedId: number) {
         : await fetchRss(feed.url, { etag: feed.etag, lastModified: feed.lastModified })
 
     if (result === 'not-modified') {
-      await db.update(feeds).set({ lastFetchedAt: new Date(), lastError: null }).where(eq(feeds.id, feedId))
+      await db
+        .update(feeds)
+        .set({ lastFetchedAt: new Date(), lastError: null })
+        .where(eq(feeds.id, feedId))
       return
     }
 
@@ -144,12 +163,18 @@ export async function refreshFeed(feedId: number) {
       .where(eq(feeds.id, feedId))
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err)
-    await db.update(feeds).set({ lastFetchedAt: new Date(), lastError: message.slice(0, 500) }).where(eq(feeds.id, feedId))
+    await db
+      .update(feeds)
+      .set({ lastFetchedAt: new Date(), lastError: message.slice(0, 500) })
+      .where(eq(feeds.id, feedId))
   }
 }
 
 /** Refresh feeds that haven't been fetched in FEED_REFRESH_MINUTES. */
-export async function refreshStaleFeeds({ limit = 50, userDid }: { limit?: number; userDid?: string } = {}) {
+export async function refreshStaleFeeds({
+  limit = 50,
+  userDid,
+}: { limit?: number; userDid?: string } = {}) {
   const db = await getDb()
   const cutoff = new Date(Date.now() - env.feedRefreshMinutes * 60_000)
   const stale = or(isNull(feeds.lastFetchedAt), lt(feeds.lastFetchedAt, cutoff))
@@ -163,7 +188,9 @@ export async function refreshStaleFeeds({ limit = 50, userDid }: { limit?: numbe
     : await db
         .select({ id: feeds.id })
         .from(feeds)
-        .where(and(stale, sql`exists (select 1 from ${subscriptions} s where s.feed_id = ${feeds.id})`))
+        .where(
+          and(stale, sql`exists (select 1 from ${subscriptions} s where s.feed_id = ${feeds.id})`),
+        )
         .orderBy(asc(feeds.lastFetchedAt))
         .limit(limit)
 
@@ -201,12 +228,20 @@ export async function listSubscriptions(userDid: string) {
         .select({ subscriptionId: subscriptionTags.subscriptionId, name: tags.name })
         .from(subscriptionTags)
         .innerJoin(tags, eq(tags.id, subscriptionTags.tagId))
-        .where(inArray(subscriptionTags.subscriptionId, subs.map((s) => s.id)))
+        .where(
+          inArray(
+            subscriptionTags.subscriptionId,
+            subs.map((s) => s.id),
+          ),
+        )
     : []
 
   return subs.map((s) => ({
     ...s,
-    tags: tagLinks.filter((t) => t.subscriptionId === s.id).map((t) => t.name).toSorted(),
+    tags: tagLinks
+      .filter((t) => t.subscriptionId === s.id)
+      .map((t) => t.name)
+      .toSorted(),
   }))
 }
 

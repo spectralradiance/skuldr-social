@@ -9,7 +9,12 @@ const DEV_DID = 'did:example:local-test-user'
 // production and unless ALLOW_DEV_LOGIN=1.
 export async function POST() {
   if (!env.allowDevLogin) return new NextResponse('Not found', { status: 404 })
-  await upsertUser({ did: DEV_DID, handle: 'test.local', displayName: 'Local test user', avatar: null })
+  await upsertUser({
+    did: DEV_DID,
+    handle: 'test.local',
+    displayName: 'Local test user',
+    avatar: null,
+  })
   const session = await getSession()
   session.did = DEV_DID
   await session.save()

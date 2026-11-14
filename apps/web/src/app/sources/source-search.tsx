@@ -117,7 +117,11 @@ export function SourceSearch({ onPicked }: { onPicked?: () => void }) {
               }}
               onMouseEnter={() => setActive(i)}
             >
-              {s.avatar ? <img src={s.avatar} alt="" className="sugg-avatar" /> : <span className="sugg-avatar" />}
+              {s.avatar ? (
+                <img src={s.avatar} alt="" className="sugg-avatar" />
+              ) : (
+                <span className="sugg-avatar" />
+              )}
               <span className="grow">
                 <span className="sugg-title">{s.title}</span>
                 {s.detail && <span className="small muted"> {s.detail}</span>}

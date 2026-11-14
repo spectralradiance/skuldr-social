@@ -14,7 +14,10 @@
           "blocks": {
             "type": "array",
             "maxLength": 200,
-            "items": { "type": "union", "refs": ["#markdownBlock", "#linksBlock", "#galleryBlock", "#feedBlock"] }
+            "items": {
+              "type": "union",
+              "refs": ["#markdownBlock", "#linksBlock", "#galleryBlock", "#feedBlock"]
+            }
           },
           "navOrder": { "type": "integer", "minimum": 0 },
           "createdAt": { "type": "string", "format": "datetime" },

@@ -5,7 +5,13 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getDb, schema } from '@/db'
 import type { FilterField, FilterOp, Layout } from '@/db/schema'
-import { createFilter, deleteFilter, FILTER_FIELDS, FILTER_OPS, setFilterEnabled } from '@/lib/feeds/filters'
+import {
+  createFilter,
+  deleteFilter,
+  FILTER_FIELDS,
+  FILTER_OPS,
+  setFilterEnabled,
+} from '@/lib/feeds/filters'
 import { parseOpml } from '@/lib/feeds/opml'
 import {
   addSubscription,
@@ -58,13 +64,20 @@ export async function importOpmlAction(_: ActionState, form: FormData): Promise<
   revalidatePath('/', 'layout')
   const added = Math.min(entries.length, 500) - failed.length
   return failed.length
-    ? { ok: `Imported ${added} sources.`, error: `Couldn't add ${failed.length}: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? '…' : ''}` }
+    ? {
+        ok: `Imported ${added} sources.`,
+        error: `Couldn't add ${failed.length}: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? '…' : ''}`,
+      }
     : { ok: `Imported ${added} sources.` }
 }
 
 export async function setTagsAction(form: FormData) {
   const user = await requireUser()
-  await setSubscriptionTags(user.did, Number(form.get('subscriptionId')), splitTags(form.get('tags')))
+  await setSubscriptionTags(
+    user.did,
+    Number(form.get('subscriptionId')),
+    splitTags(form.get('tags')),
+  )
   revalidatePath('/', 'layout')
 }
 
@@ -89,7 +102,10 @@ export async function saveSettingsAction(form: FormData) {
   await db
     .update(schema.users)
     .set({
-      settings: { ...user.settings, layout: LAYOUTS.includes(layout as Layout) ? (layout as Layout) : 'timeline' },
+      settings: {
+        ...user.settings,
+        layout: LAYOUTS.includes(layout as Layout) ? (layout as Layout) : 'timeline',
+      },
     })
     .where(eq(schema.users.did, user.did))
   revalidatePath('/', 'layout')

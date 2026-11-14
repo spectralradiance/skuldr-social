@@ -31,7 +31,13 @@ function Item({ item, showImage }: { item: TimelineItem; showImage: boolean }) {
   return (
     <article className="item">
       {showImage && item.imageUrl && (
-        <img className="thumb" src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        <img
+          className="thumb"
+          src={item.imageUrl}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
       )}
       <div className="body">
         <div className="meta">
@@ -77,7 +83,10 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
     : (user.settings.layout ?? 'timeline')
   const before = search.before ? new Date(search.before) : undefined
 
-  const [tags, filters] = await Promise.all([listTags(user.did), listFilters(user.did, { enabledOnly: true })])
+  const [tags, filters] = await Promise.all([
+    listTags(user.did),
+    listFilters(user.did, { enabledOnly: true }),
+  ])
   const items = await getTimeline(user.did, {
     tag: search.tag,
     before: before && !Number.isNaN(before.getTime()) ? before : undefined,
@@ -91,7 +100,10 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <div className="toolbar">
-        <Link className={`pill ${!search.tag ? 'active' : ''}`} href={href(search, { tag: undefined, before: undefined })}>
+        <Link
+          className={`pill ${!search.tag ? 'active' : ''}`}
+          href={href(search, { tag: undefined, before: undefined })}
+        >
           All
         </Link>
         {tags.map((t) => (
@@ -111,7 +123,11 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
         )}
         <div className="segmented" aria-label="Layout">
           {LAYOUTS.map((l) => (
-            <Link key={l} className={l === layout ? 'active' : ''} href={href(search, { layout: l })}>
+            <Link
+              key={l}
+              className={l === layout ? 'active' : ''}
+              href={href(search, { layout: l })}
+            >
               {l}
             </Link>
           ))}
@@ -131,7 +147,11 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       ) : (
         <div className={`layout-${layout}`}>
           {items.map((item) => (
-            <Item key={item.id} item={item} showImage={layout !== 'timeline' || item.kind !== 'post'} />
+            <Item
+              key={item.id}
+              item={item}
+              showImage={layout !== 'timeline' || item.kind !== 'post'}
+            />
           ))}
         </div>
       )}

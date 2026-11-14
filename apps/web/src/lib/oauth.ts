@@ -23,14 +23,19 @@ async function createClient(): Promise<NodeOAuthClient> {
 
   const stateStore = {
     async set(key: string, value: NodeSavedState) {
-      await db.delete(schema.oauthStates).where(lt(schema.oauthStates.createdAt, new Date(Date.now() - STATE_TTL_MS)))
+      await db
+        .delete(schema.oauthStates)
+        .where(lt(schema.oauthStates.createdAt, new Date(Date.now() - STATE_TTL_MS)))
       await db.insert(schema.oauthStates).values({ key, value }).onConflictDoUpdate({
         target: schema.oauthStates.key,
         set: { value },
       })
     },
     async get(key: string) {
-      const [row] = await db.select().from(schema.oauthStates).where(eq(schema.oauthStates.key, key))
+      const [row] = await db
+        .select()
+        .from(schema.oauthStates)
+        .where(eq(schema.oauthStates.key, key))
       return row?.value as NodeSavedState | undefined
     },
     async del(key: string) {
@@ -43,10 +48,16 @@ async function createClient(): Promise<NodeOAuthClient> {
       await db
         .insert(schema.oauthSessions)
         .values({ sub, value })
-        .onConflictDoUpdate({ target: schema.oauthSessions.sub, set: { value, updatedAt: new Date() } })
+        .onConflictDoUpdate({
+          target: schema.oauthSessions.sub,
+          set: { value, updatedAt: new Date() },
+        })
     },
     async get(sub: string) {
-      const [row] = await db.select().from(schema.oauthSessions).where(eq(schema.oauthSessions.sub, sub))
+      const [row] = await db
+        .select()
+        .from(schema.oauthSessions)
+        .where(eq(schema.oauthSessions.sub, sub))
       return row?.value as NodeSavedSession | undefined
     },
     async del(sub: string) {
@@ -70,7 +81,9 @@ async function createClient(): Promise<NodeOAuthClient> {
   const rawKeys = process.env.OAUTH_PRIVATE_KEYS
   if (!rawKeys) throw new Error('OAUTH_PRIVATE_KEYS is required when PUBLIC_URL is set')
   const jwks = JSON.parse(rawKeys) as Array<Record<string, unknown>>
-  const keyset = await Promise.all(jwks.map((jwk, i) => JoseKey.fromImportable(jwk as never, String(jwk.kid ?? `key${i}`))))
+  const keyset = await Promise.all(
+    jwks.map((jwk, i) => JoseKey.fromImportable(jwk as never, String(jwk.kid ?? `key${i}`))),
+  )
 
   const clientMetadata: OAuthClientMetadataInput = {
     client_id: `${env.publicUrl}/oauth/client-metadata.json`,
@@ -88,7 +101,13 @@ async function createClient(): Promise<NodeOAuthClient> {
   }
 
   // In-process lock: fine while one web process handles OAuth refreshes.
-  return new NodeOAuthClient({ clientMetadata, keyset, stateStore, sessionStore, requestLock: requestLocalLock })
+  return new NodeOAuthClient({
+    clientMetadata,
+    keyset,
+    stateStore,
+    sessionStore,
+    requestLock: requestLocalLock,
+  })
 }
 
 const g = globalThis as unknown as { skuldrOauth?: Promise<NodeOAuthClient> }

@@ -40,7 +40,14 @@ export function AddFilterForm({
         </div>
         <div className="grow">
           <label htmlFor="f-value">Text</label>
-          <input id="f-value" name="value" type="text" placeholder="e.g. sponsored" required maxLength={200} />
+          <input
+            id="f-value"
+            name="value"
+            type="text"
+            placeholder="e.g. sponsored"
+            required
+            maxLength={200}
+          />
         </div>
         <div>
           <label htmlFor="f-scope">Applies to</label>

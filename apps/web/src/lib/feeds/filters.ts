@@ -39,10 +39,13 @@ function fieldExpr(field: FilterField): SQL {
 /** SQL condition an item must meet for this filter (true for items outside its scope). */
 export function filterCondition(f: ContentFilter): SQL {
   const expr = fieldExpr(f.field)
-  const match = f.caseSensitive ? sql`strpos(${expr}, ${f.value}) > 0` : sql`strpos(lower(${expr}), lower(${f.value})) > 0`
+  const match = f.caseSensitive
+    ? sql`strpos(${expr}, ${f.value}) > 0`
+    : sql`strpos(lower(${expr}), lower(${f.value})) > 0`
   const cond = f.op === 'contains' ? match : sql`not (${match})`
 
-  if (f.scopeSubscriptionId != null) return sql`(${subscriptions.id} <> ${f.scopeSubscriptionId} or ${cond})`
+  if (f.scopeSubscriptionId != null)
+    return sql`(${subscriptions.id} <> ${f.scopeSubscriptionId} or ${cond})`
   if (f.scopeTag != null) {
     return sql`(not exists (
       select 1 from ${subscriptionTags} st join ${tags} t on t.id = st.tag_id
@@ -56,7 +59,11 @@ export async function listFilters(userDid: string, { enabledOnly = false } = {})
   const where = enabledOnly
     ? and(eq(contentFilters.userDid, userDid), eq(contentFilters.enabled, true))
     : eq(contentFilters.userDid, userDid)
-  return db.select().from(contentFilters).where(where).orderBy(asc(contentFilters.createdAt), asc(contentFilters.id))
+  return db
+    .select()
+    .from(contentFilters)
+    .where(where)
+    .orderBy(asc(contentFilters.createdAt), asc(contentFilters.id))
 }
 
 export type NewFilter = {
@@ -90,5 +97,7 @@ export async function setFilterEnabled(userDid: string, id: number, enabled: boo
 
 export async function deleteFilter(userDid: string, id: number) {
   const db = await getDb()
-  await db.delete(contentFilters).where(and(eq(contentFilters.id, id), eq(contentFilters.userDid, userDid)))
+  await db
+    .delete(contentFilters)
+    .where(and(eq(contentFilters.id, id), eq(contentFilters.userDid, userDid)))
 }

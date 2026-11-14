@@ -6,7 +6,9 @@ import { refreshStaleFeeds } from '@/lib/feeds/service'
 const TICK_MS = 60_000
 
 if (!process.env.DATABASE_URL) {
-  console.error('The worker needs DATABASE_URL (Postgres). In dev, feeds refresh from the web process instead.')
+  console.error(
+    'The worker needs DATABASE_URL (Postgres). In dev, feeds refresh from the web process instead.',
+  )
   process.exit(1)
 }
 

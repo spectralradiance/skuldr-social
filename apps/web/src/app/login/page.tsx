@@ -8,7 +8,11 @@ const ERRORS: Record<string, string> = {
   callback: 'Sign-in was cancelled or failed. Please try again.',
 }
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>
+}) {
   if (await currentUser()) redirect('/')
   const { error } = await searchParams
 
@@ -17,14 +21,21 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div>
         <h1 style={{ margin: 0 }}>Sign in</h1>
         <p className="muted">
-          Use your Bluesky or other AT Protocol account. You'll approve access on your own server — rhyza never sees
-          your password.
+          Use your Bluesky or other AT Protocol account. You'll approve access on your own server —
+          rhyza never sees your password.
         </p>
       </div>
       <form action="/oauth/login" method="post" className="stack">
         <div>
           <label htmlFor="handle">Handle</label>
-          <input id="handle" name="handle" type="text" placeholder="you.bsky.social" autoComplete="username" required />
+          <input
+            id="handle"
+            name="handle"
+            type="text"
+            placeholder="you.bsky.social"
+            autoComplete="username"
+            required
+          />
         </div>
         {error && <p className="error">{ERRORS[error] ?? 'Something went wrong.'}</p>}
         <button className="primary" type="submit">

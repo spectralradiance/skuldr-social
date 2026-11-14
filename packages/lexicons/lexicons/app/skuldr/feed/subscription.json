@@ -10,9 +10,16 @@
         "type": "object",
         "required": ["source", "createdAt"],
         "properties": {
-          "source": { "type": "union", "refs": ["#rssSource", "#atprotoAccountSource", "#atprotoFeedSource"] },
+          "source": {
+            "type": "union",
+            "refs": ["#rssSource", "#atprotoAccountSource", "#atprotoFeedSource"]
+          },
           "title": { "type": "string", "maxLength": 300 },
-          "tags": { "type": "array", "maxLength": 20, "items": { "type": "string", "maxLength": 100 } },
+          "tags": {
+            "type": "array",
+            "maxLength": 20,
+            "items": { "type": "string", "maxLength": 100 }
+          },
           "createdAt": { "type": "string", "format": "datetime" }
         }
       }
@@ -31,7 +38,11 @@
       "type": "object",
       "required": ["uri"],
       "properties": {
-        "uri": { "type": "string", "format": "at-uri", "description": "An app.bsky.feed.generator record." }
+        "uri": {
+          "type": "string",
+          "format": "at-uri",
+          "description": "An app.bsky.feed.generator record."
+        }
       }
     }
   }

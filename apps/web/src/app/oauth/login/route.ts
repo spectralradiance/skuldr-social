@@ -4,7 +4,9 @@ import { origin } from '@/lib/env'
 
 export async function POST(req: NextRequest) {
   const form = await req.formData()
-  const handle = String(form.get('handle') ?? '').trim().replace(/^@/, '')
+  const handle = String(form.get('handle') ?? '')
+    .trim()
+    .replace(/^@/, '')
   if (!handle) return NextResponse.redirect(`${origin()}/login?error=missing`, 303)
 
   try {

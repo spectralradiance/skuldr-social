@@ -41,7 +41,8 @@ function isPrivateIp(ip: string) {
 
 async function assertPublicUrl(raw: string): Promise<URL> {
   const url = new URL(raw)
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Only http(s) URLs are allowed')
+  if (url.protocol !== 'http:' && url.protocol !== 'https:')
+    throw new Error('Only http(s) URLs are allowed')
   const host = url.hostname.replace(/^\[|\]$/g, '')
   const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true })
   if (addrs.length === 0 || addrs.some((a) => isPrivateIp(a.address))) {
@@ -57,7 +58,10 @@ export type SafeResponse = {
   body: string
 }
 
-export async function safeFetch(raw: string, headers: Record<string, string> = {}): Promise<SafeResponse> {
+export async function safeFetch(
+  raw: string,
+  headers: Record<string, string> = {},
+): Promise<SafeResponse> {
   let current = raw
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const url = await assertPublicUrl(current)
@@ -70,7 +74,12 @@ export async function safeFetch(raw: string, headers: Record<string, string> = {
       current = new URL(res.headers.get('location')!, url).toString()
       continue
     }
-    return { status: res.status, url: url.toString(), headers: res.headers, body: await readCapped(res) }
+    return {
+      status: res.status,
+      url: url.toString(),
+      headers: res.headers,
+      body: await readCapped(res),
+    }
   }
   throw new Error('Too many redirects')
 }

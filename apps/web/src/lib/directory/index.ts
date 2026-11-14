@@ -3,7 +3,12 @@ import { getDb, schema } from '@/db'
 import { searchBskyAccounts } from '../feeds/bsky'
 import feeds from './feeds.json'
 
-export type DirectoryEntry = { title: string; feedUrl: string; siteUrl: string | null; category: string }
+export type DirectoryEntry = {
+  title: string
+  feedUrl: string
+  siteUrl: string | null
+  category: string
+}
 
 export type Suggestion = {
   source: 'directory' | 'instance' | 'bluesky'
@@ -16,11 +21,7 @@ export type Suggestion = {
 
 const directory = feeds as DirectoryEntry[]
 
-const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+const fold = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
 
 /** Rank: title prefix > word prefix > substring > category/URL match. */
 function scoreEntry(e: DirectoryEntry, q: string): number {
@@ -72,13 +73,12 @@ async function searchInstance(query: string, limit = 5): Promise<Suggestion[]> {
     .groupBy(schema.feeds.id)
     .orderBy(desc(count(schema.subscriptions.id)))
     .limit(limit)
-  return rows
-    .map((r) => ({
-      source: 'instance' as const,
-      title: r.title ?? r.url,
-      value: r.url,
-      detail: `${r.followers} ${r.followers === 1 ? 'reader' : 'readers'} here · ${hostOf(r.siteUrl ?? r.url)}`,
-    }))
+  return rows.map((r) => ({
+    source: 'instance' as const,
+    title: r.title ?? r.url,
+    value: r.url,
+    detail: `${r.followers} ${r.followers === 1 ? 'reader' : 'readers'} here · ${hostOf(r.siteUrl ?? r.url)}`,
+  }))
 }
 
 function hostOf(url: string) {

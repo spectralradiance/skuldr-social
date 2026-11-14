@@ -14,8 +14,18 @@ const NESTED = `<?xml version="1.0"?>
 describe('parseOpml', () => {
   it('turns folders and category attributes into tags', () => {
     expect(parseOpml(NESTED)).toEqual([
-      { title: 'Ars', xmlUrl: 'https://ars.example/feed', htmlUrl: 'https://ars.example/', tags: ['News', 'Tech'] },
-      { title: 'Comics', xmlUrl: 'https://comic.example/rss', htmlUrl: null, tags: ['Fun', 'Daily'] },
+      {
+        title: 'Ars',
+        xmlUrl: 'https://ars.example/feed',
+        htmlUrl: 'https://ars.example/',
+        tags: ['News', 'Tech'],
+      },
+      {
+        title: 'Comics',
+        xmlUrl: 'https://comic.example/rss',
+        htmlUrl: null,
+        tags: ['Fun', 'Daily'],
+      },
     ])
   })
 
@@ -27,7 +37,12 @@ describe('parseOpml', () => {
 describe('buildOpml', () => {
   it('round-trips through parseOpml, escaping as it goes', () => {
     const entries = [
-      { title: 'Q&A <weekly>', xmlUrl: 'https://x.example/feed?a=1&b="2"', htmlUrl: null, tags: ['News', 'Tech'] },
+      {
+        title: 'Q&A <weekly>',
+        xmlUrl: 'https://x.example/feed?a=1&b="2"',
+        htmlUrl: null,
+        tags: ['News', 'Tech'],
+      },
       { title: null, xmlUrl: 'https://y.example/rss', htmlUrl: 'https://y.example/', tags: [] },
     ]
     expect(parseOpml(buildOpml('Mine', entries))).toEqual([

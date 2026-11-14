@@ -117,7 +117,10 @@ export const items = pgTable(
     summary: text('summary'),
     imageUrl: text('image_url'),
     // RSS <category> / Atom <category term>; hashtags for Bluesky posts.
-    categories: text('categories').array().notNull().default(sql`'{}'::text[]`),
+    categories: text('categories')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -145,7 +148,9 @@ export const contentFilters = pgTable(
     value: text('value').notNull(),
     caseSensitive: boolean('case_sensitive').notNull().default(false),
     scopeTag: text('scope_tag'),
-    scopeSubscriptionId: integer('scope_subscription_id').references(() => subscriptions.id, { onDelete: 'cascade' }),
+    scopeSubscriptionId: integer('scope_subscription_id').references(() => subscriptions.id, {
+      onDelete: 'cascade',
+    }),
     enabled: boolean('enabled').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

@@ -11,7 +11,9 @@ import type { DirectoryEntry } from '@/lib/directory'
 type Candidate = { title: string; url: string; category: string }
 
 const root = process.cwd()
-const candidates: Candidate[] = JSON.parse(await readFile(path.join(root, 'scripts/directory-candidates.json'), 'utf8'))
+const candidates: Candidate[] = JSON.parse(
+  await readFile(path.join(root, 'scripts/directory-candidates.json'), 'utf8'),
+)
 const yearAgo = Date.now() - 365 * 86400_000
 
 async function verify(c: Candidate): Promise<DirectoryEntry> {
@@ -24,7 +26,8 @@ async function verify(c: Candidate): Promise<DirectoryEntry> {
   if (feed === 'not-modified') throw new Error('unexpected 304')
   const newest = Math.max(...feed.items.map((i) => i.publishedAt.getTime()))
   if (!feed.items.length) throw new Error('no items')
-  if (newest < yearAgo) throw new Error(`stale (newest ${new Date(newest).toISOString().slice(0, 10)})`)
+  if (newest < yearAgo)
+    throw new Error(`stale (newest ${new Date(newest).toISOString().slice(0, 10)})`)
   return { title: c.title, feedUrl, siteUrl: feed.siteUrl, category: c.category }
 }
 
@@ -46,6 +49,9 @@ await Promise.all(
 const sorted = kept.toSorted(
   (a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title),
 )
-await writeFile(path.join(root, 'src/lib/directory/feeds.json'), JSON.stringify(sorted, null, 2) + '\n')
+await writeFile(
+  path.join(root, 'src/lib/directory/feeds.json'),
+  JSON.stringify(sorted, null, 2) + '\n',
+)
 console.log(`kept ${kept.length}/${candidates.length}`)
 for (const d of dropped.toSorted()) console.log(`  dropped ${d}`)

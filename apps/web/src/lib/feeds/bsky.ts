@@ -43,7 +43,11 @@ export async function fetchBskyAuthor(did: string): Promise<FetchedFeed> {
     ]
     const rkey = post.uri.split('/').pop()
     const embed = post.embed as
-      | { images?: { thumb: string }[]; external?: { thumb?: string; title?: string }; thumbnail?: string }
+      | {
+          images?: { thumb: string }[]
+          external?: { thumb?: string; title?: string }
+          thumbnail?: string
+        }
       | undefined
     items.push({
       guid: post.uri,

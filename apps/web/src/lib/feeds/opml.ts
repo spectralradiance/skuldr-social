@@ -1,6 +1,11 @@
 import { XMLParser } from 'fast-xml-parser'
 
-export type OpmlEntry = { title: string | null; xmlUrl: string; htmlUrl: string | null; tags: string[] }
+export type OpmlEntry = {
+  title: string | null
+  xmlUrl: string
+  htmlUrl: string | null
+  tags: string[]
+}
 
 type Outline = {
   '@_text'?: string
@@ -11,7 +16,8 @@ type Outline = {
   outline?: Outline | Outline[]
 }
 
-const asArray = <T,>(v: T | T[] | undefined): T[] => (v === undefined ? [] : Array.isArray(v) ? v : [v])
+const asArray = <T>(v: T | T[] | undefined): T[] =>
+  v === undefined ? [] : Array.isArray(v) ? v : [v]
 
 /** Parse OPML. Nested folders become tags, as do comma-separated `category` attributes. */
 export function parseOpml(xml: string): OpmlEntry[] {

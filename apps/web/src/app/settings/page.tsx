@@ -1,7 +1,11 @@
 import { requireUser } from '@/lib/session'
 import { saveSettingsAction } from '../actions'
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ saved?: string }>
+}) {
   const user = await requireUser()
   const { saved } = await searchParams
   const settings = user.settings
@@ -34,8 +38,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <section className="card stack">
         <h2 style={{ margin: 0, fontSize: 18 }}>Your data</h2>
         <p className="muted small" style={{ margin: 0 }}>
-          Your posts and profile live in your own AT Protocol repository, not on this instance. Feed sources, tags and
-          settings are stored here; export them any time.
+          Your posts and profile live in your own AT Protocol repository, not on this instance. Feed
+          sources, tags and settings are stored here; export them any time.
         </p>
         <div className="row">
           <a className="button" href="/export/repo">

@@ -58,7 +58,9 @@ function looksLikeFeed(body: string) {
  * a Mastodon profile, a news homepage) into a feed URL.
  */
 export async function discoverFeedUrl(input: string): Promise<string> {
-  const res = await safeFetch(input, { accept: 'application/rss+xml, application/atom+xml, text/html;q=0.8, */*;q=0.5' })
+  const res = await safeFetch(input, {
+    accept: 'application/rss+xml, application/atom+xml, text/html;q=0.8, */*;q=0.5',
+  })
   if (res.status >= 400) throw new Error(`The site returned HTTP ${res.status}`)
   if (looksLikeFeed(res.body)) return res.url
 
@@ -88,7 +90,9 @@ export async function fetchRss(
   url: string,
   cache: { etag?: string | null; lastModified?: string | null } = {},
 ): Promise<FetchedFeed | 'not-modified'> {
-  const headers: Record<string, string> = { accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5' }
+  const headers: Record<string, string> = {
+    accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5',
+  }
   if (cache.etag) headers['if-none-match'] = cache.etag
   if (cache.lastModified) headers['if-modified-since'] = cache.lastModified
 
@@ -99,7 +103,9 @@ export async function fetchRss(
   // Many feeds contain bare "&" (e.g. in URLs), which strict XML rejects.
   const feed = await parser
     .parseString(res.body)
-    .catch(() => parser.parseString(res.body.replace(/&(?!#\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, '&amp;')))
+    .catch(() =>
+      parser.parseString(res.body.replace(/&(?!#\d+;|#x[0-9a-f]+;|[a-z][a-z0-9]*;)/gi, '&amp;')),
+    )
   const isYouTube = /youtube\.com/.test(url)
 
   const items: FetchedItem[] = feed.items.slice(0, 100).flatMap((it): FetchedItem[] => {
@@ -123,9 +129,13 @@ export async function fetchRss(
         title: toPlainText(text(it.title), 300),
         url: link,
         author: text(it.creator) || text((it as { author?: unknown }).author),
-        summary: toPlainText(it.contentSnippet || html) ?? toPlainText(it.mediaGroup?.['media:description']?.[0]),
+        summary:
+          toPlainText(it.contentSnippet || html) ??
+          toPlainText(it.mediaGroup?.['media:description']?.[0]),
         imageUrl: image,
-        categories: normalizeCategories(it.rawCategory ?? (it.categories as CategoryNode[] | undefined)),
+        categories: normalizeCategories(
+          it.rawCategory ?? (it.categories as CategoryNode[] | undefined),
+        ),
         publishedAt: Number.isNaN(published.getTime()) ? new Date() : published,
       },
     ]

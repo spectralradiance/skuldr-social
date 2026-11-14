@@ -28,9 +28,11 @@ describe('toPlainText', () => {
 
 describe('firstImage', () => {
   it('finds the first http(s) image', () => {
-    expect(firstImage('<p><img alt="" src="https://a.example/1.png"><img src="https://a.example/2.png">')).toBe(
-      'https://a.example/1.png',
-    )
+    expect(
+      firstImage(
+        '<p><img alt="" src="https://a.example/1.png"><img src="https://a.example/2.png">',
+      ),
+    ).toBe('https://a.example/1.png')
   })
 
   it('ignores relative and data: sources', () => {

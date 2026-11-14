@@ -9,5 +9,7 @@ export async function GET() {
   if (!user) return new Response('Unauthorized', { status: 401 })
   const pds = await resolvePds(user.did).catch(() => null)
   if (!pds) return new Response("Couldn't find your PDS for this account.", { status: 404 })
-  return NextResponse.redirect(`${pds}/xrpc/com.atproto.sync.getRepo?did=${encodeURIComponent(user.did)}`)
+  return NextResponse.redirect(
+    `${pds}/xrpc/com.atproto.sync.getRepo?did=${encodeURIComponent(user.did)}`,
+  )
 }
