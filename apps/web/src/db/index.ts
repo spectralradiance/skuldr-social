@@ -17,18 +17,22 @@ async function connect(): Promise<DB> {
     return db
   }
 
-  // Zero-setup dev database: embedded Postgres (WASM) persisted to ./.data.
-  // Single-process only, so the background worker can't share it; in dev,
-  // feeds refresh on demand from the web process instead.
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('DATABASE_URL is required in production')
+  // Embedded Postgres (WASM) with zero setup: ./.data in dev, or PGLITE_DIR for a
+  // single-machine instance in production. Single-process only, so the background
+  // worker can't share it; feeds refresh on demand from the web process instead.
+  const dataDir =
+    process.env.PGLITE_DIR ??
+    (process.env.NODE_ENV === 'production' ? null : path.join(process.cwd(), '.data', 'pglite'))
+  if (!dataDir) {
+    throw new Error(
+      'Production needs DATABASE_URL (Postgres), or PGLITE_DIR for a single-machine instance',
+    )
   }
   const { PGlite } = await import('@electric-sql/pglite')
   const { drizzle } = await import('drizzle-orm/pglite')
   const { migrate } = await import('drizzle-orm/pglite/migrator')
-  const dataDir = path.join(process.cwd(), '.data')
-  await mkdir(dataDir, { recursive: true })
-  const client = new PGlite(path.join(dataDir, 'pglite'))
+  await mkdir(path.dirname(dataDir), { recursive: true })
+  const client = new PGlite(dataDir)
   const db = drizzle(client, { schema })
   await migrate(db, { migrationsFolder })
   return db as unknown as DB

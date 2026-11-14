@@ -58,6 +58,22 @@ docker compose up -d
 
 This runs Postgres, the web app, a background feed worker, and Caddy.
 
+### On one machine, without Docker
+
+A small instance can run as a single Node process on the embedded database (PGlite) instead
+of Postgres, with feeds refreshed from the web process. In `apps/web/.env.production.local`:
+
+```bash
+PUBLIC_URL=https://social.example.com
+PGLITE_DIR=/path/outside/the/repo/skuldr-db   # back this folder up
+SESSION_SECRET=...                            # openssl rand -hex 32
+OAUTH_PRIVATE_KEYS=...                        # npm run gen-keys -w @skuldr/web
+```
+
+Then `npm run build` and `npm run start -w @skuldr/web -- -p 3100`, and put HTTPS in front of
+it. A [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+does that without opening ports: route the domain to `http://127.0.0.1:3100`.
+
 ## Layout
 
 ```
