@@ -71,4 +71,6 @@ docs/PLAN.md         plan review and phased roadmap
 ## License
 
 [GPL-3.0-or-later](LICENSE). Forks and modified versions you distribute must
-also be released under the GPL.
+also be released under the GPL. An [additional permission](LICENSE-EXCEPTION) allows
+distribution through app stores such as Apple's, as long as the source stays freely
+available elsewhere. Contributions are accepted under the same terms.
