@@ -53,6 +53,7 @@ export default async function SourcesPage() {
                     <button type="submit">Save</button>
                   </form>
                 </td>
+                {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- labelled by the Remove button, deeper than the rule looks */}
                 <td className="actions">
                   <form action={removeSourceAction}>
                     <input type="hidden" name="subscriptionId" value={s.id} />

@@ -23,16 +23,18 @@ export function SourceSearch({ onPicked }: { onPicked?: () => void }) {
   const listId = useId()
   const latest = useRef(0)
 
+  // Too short, a URL, or already picked: nothing to suggest. Hidden while rendering
+  // rather than cleared in the effect, which would render twice.
+  const query = value.trim()
+  const searchable = !picked && query.length >= 2 && !/^https?:\/\//i.test(query)
+  const shown = searchable ? results : []
+
   useEffect(() => {
-    const q = value.trim()
-    if (picked || q.length < 2 || /^https?:\/\//i.test(q)) {
-      setResults([])
-      return
-    }
+    if (!searchable) return
     const id = ++latest.current
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/sources/suggest?q=${encodeURIComponent(q)}`)
+        const res = await fetch(`/api/sources/suggest?q=${encodeURIComponent(query)}`)
         const data = (await res.json()) as { suggestions?: Suggestion[] }
         if (id === latest.current) {
           setResults(data.suggestions ?? [])
@@ -44,7 +46,7 @@ export function SourceSearch({ onPicked }: { onPicked?: () => void }) {
       }
     }, 180)
     return () => clearTimeout(timer)
-  }, [value, picked])
+  }, [query, searchable])
 
   function pick(s: Suggestion) {
     setPicked(s)
@@ -54,22 +56,22 @@ export function SourceSearch({ onPicked }: { onPicked?: () => void }) {
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!open || results.length === 0) return
+    if (!open || shown.length === 0) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActive((a) => (a + 1) % results.length)
+      setActive((a) => (a + 1) % shown.length)
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActive((a) => (a <= 0 ? results.length - 1 : a - 1))
+      setActive((a) => (a <= 0 ? shown.length - 1 : a - 1))
     } else if (e.key === 'Enter' && active >= 0) {
       e.preventDefault()
-      pick(results[active])
+      pick(shown[active])
     } else if (e.key === 'Escape') {
       setOpen(false)
     }
   }
 
-  const showList = open && results.length > 0
+  const showList = open && shown.length > 0
   return (
     <div className="combobox">
       <input
@@ -90,7 +92,7 @@ export function SourceSearch({ onPicked }: { onPicked?: () => void }) {
           setPicked(null)
         }}
         onKeyDown={onKeyDown}
-        onFocus={() => results.length && setOpen(true)}
+        onFocus={() => shown.length && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
       {picked && (
@@ -99,11 +101,13 @@ export function SourceSearch({ onPicked }: { onPicked?: () => void }) {
         </p>
       )}
       {showList && (
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- the ARIA combobox pattern: a listbox of options driven by the input
         <ul className="suggestions" role="listbox" id={listId}>
-          {results.map((s, i) => (
+          {shown.map((s, i) => (
             <li
               key={`${s.source}:${s.value}`}
               id={`${listId}-${i}`}
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- see the listbox above
               role="option"
               aria-selected={i === active}
               className={i === active ? 'active' : ''}

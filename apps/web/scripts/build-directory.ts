@@ -43,7 +43,9 @@ await Promise.all(
   }),
 )
 
-kept.sort((a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title))
-await writeFile(path.join(root, 'src/lib/directory/feeds.json'), JSON.stringify(kept, null, 2) + '\n')
+const sorted = kept.toSorted(
+  (a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title),
+)
+await writeFile(path.join(root, 'src/lib/directory/feeds.json'), JSON.stringify(sorted, null, 2) + '\n')
 console.log(`kept ${kept.length}/${candidates.length}`)
-for (const d of dropped.sort()) console.log(`  dropped ${d}`)
+for (const d of dropped.toSorted()) console.log(`  dropped ${d}`)

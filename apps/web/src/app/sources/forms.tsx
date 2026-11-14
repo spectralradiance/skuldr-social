@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useRef, useState } from 'react'
 import { addSourceAction, importOpmlAction, type ActionState } from '../actions'
 import { SourceSearch } from './source-search'
 
@@ -16,11 +16,14 @@ function Status({ state }: { state: ActionState }) {
 export function AddSourceForm() {
   const [state, action, pending] = useActionState(addSourceAction, {})
   const tagsRef = useRef<HTMLInputElement>(null)
-  // Remount the search box after each successful add so it starts empty.
+  // Remount the search box after each successful add so it starts empty. Counted while
+  // rendering, against the last state seen, rather than in an effect that renders twice.
   const [added, setAdded] = useState(0)
-  useEffect(() => {
-    if (state.ok) setAdded((n) => n + 1)
-  }, [state])
+  const [seen, setSeen] = useState(state)
+  if (state !== seen) {
+    setSeen(state)
+    if (state.ok) setAdded(added + 1)
+  }
 
   return (
     <form action={action} className="stack">

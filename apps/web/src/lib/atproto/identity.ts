@@ -11,5 +11,5 @@ export async function resolvePds(did: string): Promise<string | null> {
   if (!res.ok) return null
   const doc = (await res.json()) as DidDocument
   const pds = doc.service?.find((s) => s.id.endsWith('#atproto_pds'))?.serviceEndpoint
-  return pds && /^https:\/\//.test(pds) ? pds.replace(/\/$/, '') : null
+  return pds?.startsWith('https://') ? pds.replace(/\/$/, '') : null
 }

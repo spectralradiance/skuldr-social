@@ -39,7 +39,7 @@ export function searchDirectory(query: string, limit = 8): Suggestion[] {
   return directory
     .map((e) => ({ e, s: scoreEntry(e, q) }))
     .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s || a.e.title.localeCompare(b.e.title))
+    .toSorted((a, b) => b.s - a.s || a.e.title.localeCompare(b.e.title))
     .slice(0, limit)
     .map(({ e }) => ({
       source: 'directory' as const,

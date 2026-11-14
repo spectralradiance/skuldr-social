@@ -91,12 +91,12 @@ async function createClient(): Promise<NodeOAuthClient> {
   return new NodeOAuthClient({ clientMetadata, keyset, stateStore, sessionStore, requestLock: requestLocalLock })
 }
 
-const g = globalThis as unknown as { __rhyzaOauth?: Promise<NodeOAuthClient> }
+const g = globalThis as unknown as { skuldrOauth?: Promise<NodeOAuthClient> }
 
 export function getOAuthClient(): Promise<NodeOAuthClient> {
-  g.__rhyzaOauth ??= createClient().catch((err) => {
-    g.__rhyzaOauth = undefined
+  g.skuldrOauth ??= createClient().catch((err) => {
+    g.skuldrOauth = undefined
     throw err
   })
-  return g.__rhyzaOauth
+  return g.skuldrOauth
 }

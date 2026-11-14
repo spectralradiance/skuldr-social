@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises'
 import { refreshStaleFeeds } from '@/lib/feeds/service'
 
 // Background feed fetcher. Runs as its own container alongside the web app and
@@ -9,10 +10,12 @@ if (!process.env.DATABASE_URL) {
   process.exit(1)
 }
 
-let stopping = false
-for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => (stopping = true))
+// A stop signal also cuts the wait short, so the container exits well inside Docker's
+// grace period instead of being killed mid-sleep.
+const stop = new AbortController()
+for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => stop.abort())
 
-while (!stopping) {
+while (!stop.signal.aborted) {
   const started = Date.now()
   try {
     const n = await refreshStaleFeeds({ limit: 200 })
@@ -20,6 +23,7 @@ while (!stopping) {
   } catch (err) {
     console.error('refresh pass failed', err)
   }
-  await new Promise((r) => setTimeout(r, Math.max(1000, TICK_MS - (Date.now() - started))))
+  const wait = Math.max(1000, TICK_MS - (Date.now() - started))
+  await sleep(wait, undefined, { signal: stop.signal }).catch(() => {})
 }
 process.exit(0)

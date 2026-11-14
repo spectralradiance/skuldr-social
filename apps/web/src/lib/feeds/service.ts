@@ -206,7 +206,7 @@ export async function listSubscriptions(userDid: string) {
 
   return subs.map((s) => ({
     ...s,
-    tags: tagLinks.filter((t) => t.subscriptionId === s.id).map((t) => t.name).sort(),
+    tags: tagLinks.filter((t) => t.subscriptionId === s.id).map((t) => t.name).toSorted(),
   }))
 }
 
