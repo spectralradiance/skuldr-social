@@ -68,7 +68,10 @@ export async function safeFetch(
     const res = await fetch(url, {
       redirect: 'manual',
       signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: { 'user-agent': 'rhyza-feed-reader/0.1 (+https://github.com/)', ...headers },
+      headers: {
+        'user-agent': 'SkuldrSocial/0.1 (+https://github.com/spectralradiance/skuldr-social)',
+        ...headers,
+      },
     })
     if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
       current = new URL(res.headers.get('location')!, url).toString()

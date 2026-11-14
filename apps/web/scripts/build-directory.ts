@@ -6,7 +6,7 @@ import type { DirectoryEntry } from '@/lib/directory'
 // Rebuilds src/lib/directory/feeds.json from scripts/directory-candidates.json.
 // Every candidate is resolved and fetched; only feeds that respond with items
 // published in the last year make it into the directory.
-//   npm run build:directory -w @rhyza/web
+//   npm run build:directory -w @skuldr/web
 
 type Candidate = { title: string; url: string; category: string }
 

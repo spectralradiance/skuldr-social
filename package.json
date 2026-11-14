@@ -1,14 +1,14 @@
 {
-  "name": "rhyza",
+  "name": "skuldr-social",
   "private": true,
   "license": "GPL-3.0-or-later",
   "workspaces": [
     "apps/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @rhyza/web",
-    "build": "npm run build -w @rhyza/web",
-    "worker": "npm run worker -w @rhyza/web",
+    "dev": "npm run dev -w @skuldr/web",
+    "build": "npm run build -w @skuldr/web",
+    "worker": "npm run worker -w @skuldr/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "oxlint",
     "format": "prettier --write .",

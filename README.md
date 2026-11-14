@@ -1,4 +1,4 @@
-# Skuldr Social (rhyza)
+# Skuldr Social
 
 An open, self-hostable place to publish and connect on the AT Protocol. Sign in with
 your Bluesky/Atmosphere account, follow people, post and reply, and build a personal
@@ -41,9 +41,9 @@ Other commands:
 ```bash
 npm run typecheck
 npm run build
-npm run gen-keys -w @rhyza/web       # OAuth signing key for production
-npm run check:oauth -w @rhyza/web    # sanity-check the production OAuth client config
-npm run db:generate -w @rhyza/web    # new migration after editing src/db/schema.ts
+npm run gen-keys -w @skuldr/web       # OAuth signing key for production
+npm run check:oauth -w @skuldr/web    # sanity-check the production OAuth client config
+npm run db:generate -w @skuldr/web    # new migration after editing src/db/schema.ts
 ```
 
 ## Self-hosting

@@ -9,7 +9,8 @@ type SessionData = { did?: string }
 
 export async function getSession() {
   return getIronSession<SessionData>(await cookies(), {
-    cookieName: 'rhyza_sid',
+    // Was rhyza_sid before the rename, so everyone signs in once more.
+    cookieName: 'skuldr_sid',
     password: env.sessionSecret,
     cookieOptions: {
       secure: env.isProd,

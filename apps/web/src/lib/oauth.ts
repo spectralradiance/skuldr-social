@@ -87,7 +87,7 @@ async function createClient(): Promise<NodeOAuthClient> {
 
   const clientMetadata: OAuthClientMetadataInput = {
     client_id: `${env.publicUrl}/oauth/client-metadata.json`,
-    client_name: 'rhyza',
+    client_name: 'Skuldr',
     client_uri: env.publicUrl,
     redirect_uris: [callbackUrl()],
     grant_types: ['authorization_code', 'refresh_token'],

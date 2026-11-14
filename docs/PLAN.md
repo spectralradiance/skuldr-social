@@ -1,6 +1,6 @@
 # Skuldr Social: Plan and Phased Build
 
-Skuldr Social (repo: rhyza) is one of the three Norn apps. **Skuldr is where you publish
+Skuldr Social is one of the three Norn apps. **Skuldr is where you publish
 and talk with people.** Urdr Reader is where you read, and Verdandi Writer is where you
 write. Skuldr hands off to them instead of copying them. See *The Norn Apps: Feature
 Boundaries* (Nov 12, 2026) for the split.

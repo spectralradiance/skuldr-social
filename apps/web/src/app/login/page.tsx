@@ -22,7 +22,7 @@ export default async function LoginPage({
         <h1 style={{ margin: 0 }}>Sign in</h1>
         <p className="muted">
           Use your Bluesky or other AT Protocol account. You'll approve access on your own server —
-          rhyza never sees your password.
+          Skuldr never sees your password.
         </p>
       </div>
       <form action="/oauth/login" method="post" className="stack">

@@ -7,7 +7,7 @@ export async function GET() {
   if (!user) return new Response('Unauthorized', { status: 401 })
   const subs = await listSubscriptions(user.did)
   const xml = buildOpml(
-    `rhyza subscriptions for @${user.handle ?? user.did}`,
+    `Skuldr subscriptions for @${user.handle ?? user.did}`,
     subs.map((s) => ({
       title: s.customTitle ?? s.title,
       // Bluesky accounts export as their public RSS feed so other readers can use them.
@@ -19,7 +19,7 @@ export async function GET() {
   return new Response(xml, {
     headers: {
       'content-type': 'text/x-opml; charset=utf-8',
-      'content-disposition': 'attachment; filename="rhyza-subscriptions.opml"',
+      'content-disposition': 'attachment; filename="skuldr-subscriptions.opml"',
     },
   })
 }
