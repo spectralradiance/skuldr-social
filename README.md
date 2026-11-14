@@ -64,7 +64,7 @@ This runs Postgres, the web app, a background feed worker, and Caddy.
 apps/web/            Next.js app, feed worker, Drizzle schema + migrations
   src/lib/feeds/     source discovery, RSS + Bluesky fetchers, SSRF-safe fetch, OPML (moving to Urdr)
   src/lib/oauth.ts   AT Protocol OAuth client (loopback in dev, confidential in prod)
-packages/lexicons/   draft app.rhyza.* lexicons (gallery, story, reel, page, theme, subscription)
+packages/lexicons/   draft app.skuldr.* lexicons (gallery, story, reel, page, theme, subscription)
 docs/PLAN.md         plan review and phased roadmap
 ```
 

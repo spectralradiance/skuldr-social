@@ -1,6 +1,6 @@
 {
   "lexicon": 1,
-  "id": "app.rhyza.feed.subscription",
+  "id": "app.skuldr.feed.subscription",
   "description": "DRAFT, opt-in. A feed source the user follows, synced to their repo so their setup moves between instances. Repos are public: anyone can read these records.",
   "defs": {
     "main": {

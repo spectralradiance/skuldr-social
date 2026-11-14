@@ -1,6 +1,6 @@
 {
   "lexicon": 1,
-  "id": "app.rhyza.theme",
+  "id": "app.skuldr.theme",
   "description": "DRAFT. A published site theme: design tokens only, no CSS or code, so any instance can render it safely. Record key 'self' is the active theme; other keys are shareable templates.",
   "defs": {
     "main": {

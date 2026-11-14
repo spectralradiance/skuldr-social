@@ -2,7 +2,7 @@
   "name": "@rhyza/lexicons",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "description": "Draft AT Protocol lexicons for rhyza. NSIDs use the placeholder app.rhyza.* until the project domain is registered.",
+  "description": "Draft AT Protocol lexicons for Skuldr Social. NSIDs are app.skuldr.*, from the skuldr.app domain.",
   "files": [
     "lexicons"
   ]

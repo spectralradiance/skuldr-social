@@ -1,6 +1,6 @@
 {
   "lexicon": 1,
-  "id": "app.rhyza.page",
+  "id": "app.skuldr.page",
   "description": "DRAFT. A page on the user's personal site. The record key is the URL slug; 'self' is the home page.",
   "defs": {
     "main": {

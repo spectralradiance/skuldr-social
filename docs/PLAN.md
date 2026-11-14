@@ -60,7 +60,7 @@ protocol access behind one module (hurdle #10).
 ### 5. The lexicon namespace needs a domain you control
 NSIDs are reverse-DNS (`com.example.gallery`). Pick and register the domain before
 publishing any records — renaming lexicons later breaks every existing record. The
-code currently uses the placeholder `app.rhyza.*`. The lexicons become a shared package,
+code used the placeholder `app.rhyza.*`; since Nov 13 it uses `app.skuldr.*`, from `skuldr.app`. The lexicons become a shared package,
 because Verdandi's publish action and Urdr's opt-in sync write the same record types.
 
 ### 6. Smaller notes
@@ -93,7 +93,7 @@ because Verdandi's publish action and Urdr's opt-in sync write the same record t
 - [x] AT Protocol OAuth login (loopback client in dev, confidential client in prod)
 - [x] Draft lexicons: gallery, story, reel, page, theme, feed subscription
 - [x] License: GPL-3.0-or-later
-- [ ] Register the lexicon domain and move `app.rhyza.*` to it before any records are published
+- [x] Register the lexicon domain (`skuldr.app`) and move `app.rhyza.*` to `app.skuldr.*` before any records are published
 - [ ] Governance (lexicon changes, template gallery)
 
 **Built here, moving to Urdr Reader** (was Phase 1a, "Consolidated feed")
@@ -202,12 +202,12 @@ designing once.
 | Piece | Approach |
 | --- | --- |
 | Section library | Built-ins first: hero, text, image + text, gallery, links, columns, recent posts (your latest posts), embed (allow-listed: YouTube, Bluesky post, map), contact. Each = schema + component + default content + thumbnail. The old "feed" section showed a tag's feed items; tags move to Urdr, so it becomes "recent posts". |
-| Inline text editing | ProseMirror-based editor (TipTap) limited to a small mark set (bold, italic, link, headings, lists). Stored as structured rich text, not HTML/Markdown. Replace `markdownBlock` in `app.rhyza.page` with this format before anything is published. The lexicons package ships a Markdown → rich text converter so Verdandi's Markdown drafts import cleanly. |
+| Inline text editing | ProseMirror-based editor (TipTap) limited to a small mark set (bold, italic, link, headings, lists). Stored as structured rich text, not HTML/Markdown. Replace `markdownBlock` in `app.skuldr.page` with this format before anything is published. The lexicons package ships a Markdown → rich text converter so Verdandi's Markdown drafts import cleanly. |
 | Layout editing | Add/reorder/duplicate/delete sections (dnd-kit); per-section settings panel (alignment, background, spacing, variant). Columns are a section type, not free positioning: keeps pages responsive. |
 | Theme | The existing token set (colors, fonts, radius, width) edited in a side panel with live preview. |
 | Drafts and history | `site_drafts` table: JSON document per page + revision rows. Undo/redo in the client; "restore version" from history. Verdandi drafts land here. |
-| Publish | Validate against the lexicon, then write `app.rhyza.page` / `app.rhyza.theme` records. Instances render `/@handle` from the published records, so the site works on any instance. |
-| Templates gallery | `app.rhyza.template` records (sections + theme + preview image), browsable and installable. |
+| Publish | Validate against the lexicon, then write `app.skuldr.page` / `app.skuldr.theme` records. Instances render `/@handle` from the published records, so the site works on any instance. |
+| Templates gallery | `app.skuldr.template` records (sections + theme + preview image), browsable and installable. |
 | AI (Phase 3, open question) | The model outputs a change set against the same section schema (e.g. "set theme.fontBody", "insert section after X"). It lands as a draft revision like any manual edit. |
 
 ### Order of work
