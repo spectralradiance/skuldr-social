@@ -79,7 +79,8 @@ because Verdandi's publish action and Urdr's opt-in sync write the same record t
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Web framework | Next.js (App Router) | Server app is Skuldr's natural home |
+| Web framework | React Router 8 framework mode on Vite (moving from Next.js) | Same router and build as Urdr; server-renders public `/@handle` pages and builds a single-page app for the desktop and mobile shells |
+| UI | Tailwind v4, Radix, Lucide, from the shared Norn kit | Same look as Urdr and Verdandi |
 | Database | Postgres via Drizzle ORM; embedded PGlite when `DATABASE_URL` is unset | zero-setup dev, same SQL in prod |
 | Sessions | Encrypted cookie (iron-session) holding the DID; OAuth tokens in Postgres | tokens never reach the browser |
 | Desktop and mobile | Thin Electron wrapper pointing at your instance; Capacitor for Android and iOS | One desktop toolchain across all three Norn apps |
@@ -114,6 +115,10 @@ Not started, now Urdr's: rule-based tagging, more filter options, directory brow
 full-text reading view, and the image proxy for feed images.
 
 **Phase 1 — Connect (the MVP)**
+- [ ] Move from Next.js to React Router 8 framework mode, as the feed pages are removed:
+      port the OAuth routes, sessions and Drizzle code; rebuild the remaining pages on the
+      shared kit
+- [ ] A JSON API the desktop and mobile builds call
 - [x] Data export (instance JSON + repo CAR from the PDS)
 - [~] Docker Compose with Caddy TLS — written, not yet run (no Docker on the dev machine)
 - [ ] Bluesky accounts as people: follow and unfollow, home timeline, profiles
@@ -129,7 +134,7 @@ full-text reading view, and the image proxy for feed images.
 - [ ] Form-based section editing (sidebar), before inline editing
 - [ ] Receive drafts from Verdandi as page or story drafts (see *Handoffs*)
 - [ ] Fly.io/Railway deploy templates
-- [ ] Photo galleries (custom lexicon, S3/MinIO media)
+- [ ] Photo galleries (custom lexicon, S3/MinIO media, image resizing with `sharp` behind a cache)
 
 **Phase 2 — Fediverse, rich media and privacy**
 - [ ] ActivityPub: decide bridge (Bridgy Fed) or native (Fedify), so Mastodon people can
