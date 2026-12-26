@@ -145,6 +145,7 @@ export async function refreshFeed(feedId: number) {
             title: sql`excluded.title`,
             summary: sql`excluded.summary`,
             imageUrl: sql`excluded.image_url`,
+            images: sql`excluded.images`,
             url: sql`excluded.url`,
             categories: sql`excluded.categories`,
           },
@@ -184,6 +185,8 @@ export async function refreshStaleFeeds({
         .from(feeds)
         .innerJoin(subscriptions, eq(subscriptions.feedId, feeds.id))
         .where(and(eq(subscriptions.userDid, userDid), stale))
+        // Longest waiting first, or with many sources some would never get a turn.
+        .orderBy(sql`${feeds.lastFetchedAt} asc nulls first`)
         .limit(limit)
     : await db
         .select({ id: feeds.id })
@@ -191,7 +194,7 @@ export async function refreshStaleFeeds({
         .where(
           and(stale, sql`exists (select 1 from ${subscriptions} s where s.feed_id = ${feeds.id})`),
         )
-        .orderBy(asc(feeds.lastFetchedAt))
+        .orderBy(sql`${feeds.lastFetchedAt} asc nulls first`)
         .limit(limit)
 
   // Small concurrency pool: polite to upstreams, fast enough for one instance.
@@ -279,6 +282,7 @@ export async function getTimeline(userDid: string, q: FeedQuery = {}) {
       author: items.author,
       summary: items.summary,
       imageUrl: items.imageUrl,
+      images: items.images,
       categories: items.categories,
       publishedAt: items.publishedAt,
       sourceTitle: sql<string>`coalesce(${subscriptions.customTitle}, ${feeds.title}, ${feeds.url})`,

@@ -101,6 +101,9 @@ export const subscriptionTags = pgTable(
   (t) => [primaryKey({ columns: [t.subscriptionId, t.tagId] })],
 )
 
+/** A picture in a post: a small copy, the full one, and its description. */
+export type PostImage = { thumb: string; full: string; alt: string }
+
 export type ItemKind = 'article' | 'video' | 'post'
 
 export const items = pgTable(
@@ -118,6 +121,8 @@ export const items = pgTable(
     // Plain text only. Full-text HTML needs a sanitizer before it can be shown.
     summary: text('summary'),
     imageUrl: text('image_url'),
+    // Every picture of a Bluesky post; imageUrl is the first.
+    images: jsonb('images').$type<PostImage[]>().notNull().default([]),
     // RSS <category> / Atom <category term>; hashtags for Bluesky posts.
     categories: text('categories')
       .array()

@@ -26,15 +26,45 @@ function href(base: Search, patch: Partial<Search>) {
   return qs ? `/?${qs}` : '/'
 }
 
-function Item({ item, showImage }: { item: TimelineItem; showImage: boolean }) {
+/** A post's pictures under its text; each opens in full. */
+function PostImages({ item }: { item: TimelineItem }) {
+  if (item.images.length === 0) {
+    // A video or link card: its still leads to the post.
+    if (!item.imageUrl || !item.url) return null
+    return (
+      <a className="post-images" href={item.url} target="_blank" rel="noopener noreferrer">
+        <img src={item.imageUrl} alt="Open post" loading="lazy" referrerPolicy="no-referrer" />
+      </a>
+    )
+  }
+  return (
+    <div className={`post-images ${item.images.length > 1 ? 'many' : ''}`}>
+      {item.images.map((image) => (
+        <a key={image.full} href={image.full} target="_blank" rel="noopener noreferrer">
+          <img
+            src={image.thumb}
+            alt={image.alt || 'Picture without a description'}
+            title={image.alt || undefined}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+          />
+        </a>
+      ))}
+    </div>
+  )
+}
+
+function Item({ item, layout }: { item: TimelineItem; layout: Layout }) {
+  // In the timeline a post's pictures go under its text; elsewhere the first one leads.
+  const imagesBelow = layout === 'timeline' && item.kind === 'post'
   const heading = item.title ?? (item.kind === 'post' ? null : item.url)
   return (
     <article className="item">
-      {showImage && item.imageUrl && (
+      {!imagesBelow && item.imageUrl && (
         <img
           className="thumb"
           src={item.imageUrl}
-          alt=""
+          alt={item.images[0]?.alt ?? ''}
           loading="lazy"
           referrerPolicy="no-referrer"
         />
@@ -58,6 +88,7 @@ function Item({ item, showImage }: { item: TimelineItem; showImage: boolean }) {
           </h3>
         )}
         {item.summary && <p>{item.summary}</p>}
+        {imagesBelow && <PostImages item={item} />}
         {item.categories.length > 0 && (
           <div className="cats">
             {item.categories.slice(0, 4).map((c) => (
@@ -140,18 +171,17 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       {items.length === 0 ? (
         <div className="empty card">
           <p>{search.tag || before ? 'Nothing here yet.' : 'Your feed is empty.'}</p>
-          <Link className="button primary" href="/sources">
+          <Link className="button primary" href="/people">
+            Find people
+          </Link>{' '}
+          <Link className="button" href="/sources">
             Add sources
           </Link>
         </div>
       ) : (
         <div className={`layout-${layout}`}>
           {items.map((item) => (
-            <Item
-              key={item.id}
-              item={item}
-              showImage={layout !== 'timeline' || item.kind !== 'post'}
-            />
+            <Item key={item.id} item={item} layout={layout} />
           ))}
         </div>
       )}
