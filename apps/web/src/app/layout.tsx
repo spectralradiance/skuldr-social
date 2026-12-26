@@ -24,6 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {user && (
                 <>
                   <Link href="/">Feed</Link>
+                  <Link href="/people">People</Link>
                   <Link href="/sources">Sources</Link>
                   <Link href="/filters">Filters</Link>
                   <Link href="/settings">Settings</Link>

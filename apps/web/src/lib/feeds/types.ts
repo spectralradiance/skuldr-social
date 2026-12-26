@@ -1,4 +1,4 @@
-import type { ItemKind } from '@/db/schema'
+import type { ItemKind, PostImage } from '@/db/schema'
 
 export type FetchedItem = {
   guid: string
@@ -8,6 +8,7 @@ export type FetchedItem = {
   author: string | null
   summary: string | null
   imageUrl: string | null
+  images: PostImage[]
   categories: string[]
   publishedAt: Date
 }

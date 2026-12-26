@@ -454,8 +454,17 @@ label {
   overflow: hidden;
 }
 @media (max-width: 600px) {
+  /* The name and account on one line, the links on the next. */
   .topbar .container {
-    gap: 12px;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    height: auto;
+    padding-block: 10px;
+  }
+  .nav {
+    order: 1;
+    flex: 1 0 100%;
   }
   .who .handle {
     display: none;
@@ -623,4 +632,49 @@ label {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+}
+
+/* Pictures under a post in the timeline */
+.post-images {
+  display: block;
+  margin-top: 10px;
+}
+.post-images img {
+  max-height: 480px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.post-images.many {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.post-images.many img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* Find people */
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.people li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.people .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.people .sugg-avatar {
+  width: 40px;
+  height: 40px;
+}
+.people .bio {
+  margin: 2px 0 0;
 }

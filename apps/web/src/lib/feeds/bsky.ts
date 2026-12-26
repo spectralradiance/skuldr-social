@@ -1,4 +1,5 @@
 import { AtpAgent } from '@atproto/api'
+import { isUnsuggestable, readEmbed, type EmbedView } from './embed'
 import type { FetchedFeed, FetchedItem } from './types'
 
 // Public Bluesky AppView: unauthenticated reads of public accounts. All
@@ -22,6 +23,72 @@ export async function searchBskyAccounts(q: string, limit = 5) {
   }))
 }
 
+export type Person = {
+  did: string
+  handle: string
+  name: string
+  avatar: string | null
+  bio: string | null
+}
+
+type ProfileView = {
+  did: string
+  handle: string
+  displayName?: string
+  avatar?: string
+  description?: string
+}
+
+const toPerson = (p: ProfileView): Person => ({
+  did: p.did,
+  handle: p.handle,
+  name: p.displayName?.trim() || `@${p.handle}`,
+  avatar: p.avatar ?? null,
+  bio: p.description?.replace(/\s+/g, ' ').trim().slice(0, 200) || null,
+})
+
+// Someone is waiting for the page, so give up rather than hang.
+const soon = () => ({ signal: AbortSignal.timeout(8000) })
+
+export async function searchPeople(q: string): Promise<Person[]> {
+  const { data } = await publicAgent.app.bsky.actor.searchActors({ q, limit: 25 }, soon())
+  return data.actors.map(toPerson)
+}
+
+/** Fewest followers an account needs to be suggested; most throwaway spam accounts have fewer. */
+const MIN_FOLLOWERS = 100
+
+/** Accounts Bluesky considers like this one, without tiny ones and those it labels adult or spam. */
+export async function getSimilarAccounts(did: string): Promise<Person[]> {
+  const { data } = await publicAgent.app.bsky.graph.getSuggestedFollowsByActor(
+    { actor: did },
+    soon(),
+  )
+  const actors = data.suggestions
+    .filter((p) => !isUnsuggestable(p.labels))
+    .map((p) => p.did)
+    .slice(0, 25)
+  if (!actors.length) return []
+  // Suggestions come without follower counts; full profiles have them.
+  const { data: full } = await publicAgent.getProfiles({ actors }, soon())
+  return full.profiles.filter((p) => (p.followersCount ?? 0) >= MIN_FOLLOWERS).map(toPerson)
+}
+
+/** Who an account follows, newest first, up to 1,000. */
+export async function getBskyFollows(did: string): Promise<Person[]> {
+  const people: Person[] = []
+  let cursor: string | undefined
+  do {
+    const { data } = await publicAgent.app.bsky.graph.getFollows(
+      { actor: did, limit: 100, cursor },
+      soon(),
+    )
+    people.push(...data.follows.map(toPerson))
+    cursor = data.cursor
+  } while (cursor && people.length < 1000)
+  return people
+}
+
 export async function fetchBskyAuthor(did: string): Promise<FetchedFeed> {
   const [{ data: profile }, { data: feed }] = await Promise.all([
     publicAgent.getProfile({ actor: did }),
@@ -42,21 +109,20 @@ export async function fetchBskyAuthor(did: string): Promise<FetchedFeed> {
       ...(record.facets ?? []).flatMap((f) => f.features.flatMap((ft) => (ft.tag ? [ft.tag] : []))),
     ]
     const rkey = post.uri.split('/').pop()
-    const embed = post.embed as
-      | {
-          images?: { thumb: string }[]
-          external?: { thumb?: string; title?: string }
-          thumbnail?: string
-        }
-      | undefined
+    const { images, imageUrl, linkTitle } = readEmbed(
+      post.embed as EmbedView | undefined,
+      // An account can be labelled as a whole, not only post by post.
+      [...(post.labels ?? []), ...(post.author.labels ?? [])],
+    )
     items.push({
       guid: post.uri,
       kind: 'post',
       title: null,
       url: `https://bsky.app/profile/${post.author.handle}/post/${rkey}`,
       author: post.author.displayName || `@${post.author.handle}`,
-      summary: record.text || embed?.external?.title || null,
-      imageUrl: embed?.images?.[0]?.thumb ?? embed?.thumbnail ?? embed?.external?.thumb ?? null,
+      summary: record.text || linkTitle,
+      imageUrl,
+      images,
       categories: [...new Set(hashtags)].slice(0, 30),
       publishedAt: new Date(record.createdAt ?? post.indexedAt),
     })

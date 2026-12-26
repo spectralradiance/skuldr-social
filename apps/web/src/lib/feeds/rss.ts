@@ -133,6 +133,7 @@ export async function fetchRss(
           toPlainText(it.contentSnippet || html) ??
           toPlainText(it.mediaGroup?.['media:description']?.[0]),
         imageUrl: image,
+        images: [],
         categories: normalizeCategories(
           it.rawCategory ?? (it.categories as CategoryNode[] | undefined),
         ),

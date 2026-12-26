@@ -3,6 +3,7 @@
 import { eq } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { getDb, schema } from '@/db'
 import type { FilterField, FilterOp, Layout } from '@/db/schema'
 import {
@@ -12,6 +13,7 @@ import {
   FILTER_OPS,
   setFilterEnabled,
 } from '@/lib/feeds/filters'
+import { getBskyFollows } from '@/lib/feeds/bsky'
 import { parseOpml } from '@/lib/feeds/opml'
 import {
   addSubscription,
@@ -21,6 +23,7 @@ import {
   setSubscriptionTags,
 } from '@/lib/feeds/service'
 import { toAppearance } from '@/lib/appearance'
+import { addPeople } from '@/lib/people'
 import { requireUser } from '@/lib/session'
 
 export type ActionState = { ok?: string; error?: string }
@@ -38,6 +41,22 @@ export async function addSourceAction(_: ActionState, form: FormData): Promise<A
   }
   revalidatePath('/', 'layout')
   return { ok: 'Source added.' }
+}
+
+export async function addPersonAction(form: FormData) {
+  const user = await requireUser()
+  const did = String(form.get('did') ?? '')
+  if (!/^did:(plc|web):[\w.:%-]+$/.test(did)) return
+  await addSubscription(user.did, did)
+  revalidatePath('/', 'layout')
+}
+
+/** Everyone the user follows on Bluesky, looked up again here rather than sent by the page. */
+export async function addAllFollowsAction() {
+  const user = await requireUser()
+  await addPeople(user.did, await getBskyFollows(user.did))
+  after(() => refreshStaleFeeds({ userDid: user.did, limit: 200 }))
+  revalidatePath('/', 'layout')
 }
 
 export async function importOpmlAction(_: ActionState, form: FormData): Promise<ActionState> {
