@@ -20,6 +20,7 @@ import {
   removeSubscription,
   setSubscriptionTags,
 } from '@/lib/feeds/service'
+import { toAppearance } from '@/lib/appearance'
 import { requireUser } from '@/lib/session'
 
 export type ActionState = { ok?: string; error?: string }
@@ -110,6 +111,18 @@ export async function saveSettingsAction(form: FormData) {
     .where(eq(schema.users.did, user.did))
   revalidatePath('/', 'layout')
   redirect('/settings?saved=1')
+}
+
+export async function saveAppearanceAction(form: FormData) {
+  const user = await requireUser()
+  const appearance = toAppearance({ scheme: form.get('scheme'), palette: form.get('palette') })
+  const db = await getDb()
+  await db
+    .update(schema.users)
+    .set({ settings: { ...user.settings, appearance } })
+    .where(eq(schema.users.did, user.did))
+  revalidatePath('/', 'layout')
+  redirect('/settings?saved=appearance')
 }
 
 export async function addFilterAction(_: ActionState, form: FormData): Promise<ActionState> {
