@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { toAppearance } from '@/lib/appearance'
 import { currentUser } from '@/lib/session'
 import './globals.css'
 
@@ -10,8 +11,9 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser()
+  const { scheme, palette } = toAppearance(user?.settings.appearance)
   return (
-    <html lang="en">
+    <html lang="en" data-scheme={scheme} data-palette={palette}>
       <body>
         <header className="topbar">
           <div className="container">

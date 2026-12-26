@@ -1,32 +1,80 @@
-/* Design tokens. Themes (and later, AI edits in safe mode) override only these. */
+/*
+ * Design tokens. Themes (and later, AI edits in safe mode) override only these. Each colour is
+ * light-dark(light, dark), chosen by color-scheme: the system's, or the one in Settings.
+ */
 :root {
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --text: #1d1c1a;
-  --muted: #6b6760;
-  --border: #e6e2da;
-  --accent: #2f5bd3;
-  --accent-text: #ffffff;
-  --danger: #b3261e;
-  --ok: #1e7a3c;
+  color-scheme: light dark;
+  --bg: light-dark(#fbfaf7, #141412);
+  --surface: light-dark(#ffffff, #1d1d1a);
+  --text: light-dark(#1d1c1a, #ecebe6);
+  --muted: light-dark(#6b6760, #a19d94);
+  --border: light-dark(#e6e2da, #2f2e2a);
+  --accent: light-dark(#2f5bd3, #7d9cff);
+  --accent-text: light-dark(#ffffff, #0d1120);
+  --danger: light-dark(#b3261e, #ff8a80);
+  --ok: light-dark(#1e7a3c, #7fd49a);
   --radius: 10px;
   --font-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-heading: var(--font-body);
   --content-width: 1100px;
 }
+:root[data-scheme='light'] {
+  color-scheme: light;
+}
+:root[data-scheme='dark'],
+:root[data-scheme='black'] {
+  color-scheme: dark;
+}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141412;
-    --surface: #1d1d1a;
-    --text: #ecebe6;
-    --muted: #a19d94;
-    --border: #2f2e2a;
-    --accent: #7d9cff;
-    --accent-text: #0d1120;
-    --danger: #ff8a80;
-    --ok: #7fd49a;
-  }
+/* Palettes, named and coloured as in Urdr and Verdandi. Parchment and Slate keep Skuldr's accent. */
+:root[data-palette='parchment'] {
+  --bg: light-dark(#f5eedc, #1e1a15);
+  --surface: light-dark(#fbf7ea, #2e2820);
+  --border: light-dark(#d8cba8, #433b2f);
+  --text: light-dark(#3b3226, #e8dfcc);
+  --muted: light-dark(#6f6351, #a39682);
+}
+:root[data-palette='slate'] {
+  --bg: light-dark(#eceff4, #242933);
+  --surface: light-dark(#ffffff, #323946);
+  --border: light-dark(#cdd4e0, #424b5c);
+  --text: light-dark(#2e3440, #e5e9f0);
+  --muted: light-dark(#5c667a, #9aa5b8);
+}
+:root[data-palette='mono'] {
+  --bg: light-dark(#ffffff, #121212);
+  --surface: light-dark(#ffffff, #232323);
+  --border: light-dark(#cfcfcf, #3a3a3a);
+  --text: light-dark(#111111, #eeeeee);
+  --muted: light-dark(#5f5f5f, #a0a0a0);
+  --accent: light-dark(#111111, #eeeeee);
+  --accent-text: light-dark(#ffffff, #121212);
+}
+:root[data-palette='ink'] {
+  --bg: light-dark(#ffffff, #000000);
+  --surface: light-dark(#ffffff, #000000);
+  --border: light-dark(#000000, #ffffff);
+  --text: light-dark(#000000, #ffffff);
+  --muted: light-dark(#2b2b2b, #d6d6d6);
+  --accent: light-dark(#0000c8, #ffd400);
+  --accent-text: light-dark(#ffffff, #000000);
+  --danger: light-dark(#a30000, #ff7a7a);
+  --ok: light-dark(#005a1e, #5cff8a);
+}
+:root[data-palette='blazon'] {
+  --bg: light-dark(#ffffff, #000000);
+  --surface: light-dark(#ffffff, #16130b);
+  --border: light-dark(#c3cee6, #4a3e1e);
+  --text: light-dark(#14306e, #e6be5a);
+  --muted: light-dark(#4d5f8c, #a68c4c);
+  --accent: light-dark(#1f4fbf, #ffd97a);
+  --accent-text: light-dark(#ffffff, #000000);
+}
+/* True black. Ink's and Blazon's dark sets are black already. */
+:root[data-scheme='black']:not([data-palette='ink'], [data-palette='blazon']) {
+  --bg: #000000;
+  --surface: #0b0b0c;
+  --border: #26262a;
 }
 
 * {
@@ -528,4 +576,51 @@ label {
   flex-shrink: 0;
   background: var(--border);
   object-fit: cover;
+}
+
+/* Settings: palette choices */
+.palettes {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.palettes legend {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.palette {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  margin: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.palette:has(:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.palette .swatch {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.palette .swatch > span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+}
+.palette .swatch i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }

@@ -1,5 +1,6 @@
+import { PALETTES, SCHEMES, toAppearance } from '@/lib/appearance'
 import { requireUser } from '@/lib/session'
-import { saveSettingsAction } from '../actions'
+import { saveAppearanceAction, saveSettingsAction } from '../actions'
 
 export default async function SettingsPage({
   searchParams,
@@ -9,10 +10,52 @@ export default async function SettingsPage({
   const user = await requireUser()
   const { saved } = await searchParams
   const settings = user.settings
+  const appearance = toAppearance(settings.appearance)
 
   return (
     <div className="stack" style={{ maxWidth: 680 }}>
       <h1>Settings</h1>
+
+      <form action={saveAppearanceAction} className="card stack">
+        <h2 style={{ margin: 0, fontSize: 18 }}>Appearance</h2>
+        <div>
+          <label htmlFor="scheme">Theme</label>
+          <select id="scheme" name="scheme" defaultValue={appearance.scheme}>
+            {Object.entries(SCHEMES).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <fieldset className="palettes">
+          <legend>Palette</legend>
+          {Object.entries(PALETTES).map(([id, p]) => (
+            <label key={id} className="palette">
+              <span className="swatch" aria-hidden>
+                {[p.light, p.dark].map(([bg, text, accent]) => (
+                  <span key={bg} style={{ background: bg, color: text }}>
+                    a <i style={{ background: accent }} />
+                  </span>
+                ))}
+              </span>
+              <input
+                type="radio"
+                name="palette"
+                value={id}
+                defaultChecked={appearance.palette === id}
+              />{' '}
+              {p.label}
+            </label>
+          ))}
+        </fieldset>
+        <div className="row">
+          <button className="primary" type="submit">
+            Save
+          </button>
+          {saved === 'appearance' && <span className="ok small">Saved.</span>}
+        </div>
+      </form>
 
       <form action={saveSettingsAction} className="card stack">
         <h2 style={{ margin: 0, fontSize: 18 }}>Feed</h2>
@@ -31,7 +74,7 @@ export default async function SettingsPage({
           <button className="primary" type="submit">
             Save
           </button>
-          {saved && <span className="ok small">Saved.</span>}
+          {saved === '1' && <span className="ok small">Saved.</span>}
         </div>
       </form>
 

@@ -11,11 +11,13 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
+import type { Appearance } from '../lib/appearance'
 
 export type Layout = 'timeline' | 'grid' | 'magazine'
 
 export type UserSettings = {
   layout?: Layout
+  appearance?: Appearance
 }
 
 export const users = pgTable('users', {
