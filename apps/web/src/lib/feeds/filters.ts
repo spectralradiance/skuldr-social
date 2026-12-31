@@ -1,4 +1,4 @@
-import { and, asc, eq, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { getDb, schema } from '@/db'
 import type { FilterField, FilterOp } from '@/db/schema'
 
@@ -8,10 +8,9 @@ export type ContentFilter = typeof contentFilters.$inferSelect
 
 export const FILTER_FIELDS: Record<FilterField, string> = {
   any: 'Anywhere',
-  title: 'Title',
   summary: 'Text',
   author: 'Author',
-  category: 'Category',
+  category: 'Hashtag',
 }
 
 export const FILTER_OPS: Record<FilterOp, string> = {
@@ -23,8 +22,6 @@ export const FILTER_OPS: Record<FilterOp, string> = {
 function fieldExpr(field: FilterField): SQL {
   const cats = sql`array_to_string(${items.categories}, E'\n')`
   switch (field) {
-    case 'title':
-      return sql`coalesce(${items.title}, '')`
     case 'summary':
       return sql`coalesce(${items.summary}, '')`
     case 'author':
@@ -32,7 +29,7 @@ function fieldExpr(field: FilterField): SQL {
     case 'category':
       return cats
     case 'any':
-      return sql`concat_ws(E'\n', ${items.title}, ${items.summary}, ${items.author}, ${cats})`
+      return sql`concat_ws(E'\n', ${items.summary}, ${items.author}, ${cats})`
   }
 }
 
@@ -56,9 +53,12 @@ export function filterCondition(f: ContentFilter): SQL {
 
 export async function listFilters(userDid: string, { enabledOnly = false } = {}) {
   const db = await getDb()
-  const where = enabledOnly
-    ? and(eq(contentFilters.userDid, userDid), eq(contentFilters.enabled, true))
-    : eq(contentFilters.userDid, userDid)
+  const where = and(
+    eq(contentFilters.userDid, userDid),
+    // Filters on the title were for RSS articles; posts have none.
+    inArray(contentFilters.field, Object.keys(FILTER_FIELDS) as FilterField[]),
+    enabledOnly ? eq(contentFilters.enabled, true) : undefined,
+  )
   return db
     .select()
     .from(contentFilters)
@@ -82,7 +82,7 @@ export async function createFilter(userDid: string, f: NewFilter) {
       .select({ id: subscriptions.id })
       .from(subscriptions)
       .where(and(eq(subscriptions.id, f.scopeSubscriptionId), eq(subscriptions.userDid, userDid)))
-    if (!sub) throw new Error('Unknown source')
+    if (!sub) throw new Error('Unknown person')
   }
   await db.insert(contentFilters).values({ ...f, userDid })
 }

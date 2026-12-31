@@ -6,7 +6,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: 'Skuldr',
-  description: 'Your feeds, your data — on the AT Protocol.',
+  description: 'Your people, your data — on the AT Protocol.',
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -25,7 +25,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <>
                   <Link href="/">Feed</Link>
                   <Link href="/people">People</Link>
-                  <Link href="/sources">Sources</Link>
                   <Link href="/filters">Filters</Link>
                   <Link href="/settings">Settings</Link>
                 </>

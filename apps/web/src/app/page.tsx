@@ -56,8 +56,7 @@ function PostImages({ item }: { item: TimelineItem }) {
 
 function Item({ item, layout }: { item: TimelineItem; layout: Layout }) {
   // In the timeline a post's pictures go under its text; elsewhere the first one leads.
-  const imagesBelow = layout === 'timeline' && item.kind === 'post'
-  const heading = item.title ?? (item.kind === 'post' ? null : item.url)
+  const imagesBelow = layout === 'timeline'
   return (
     <article className="item">
       {!imagesBelow && item.imageUrl && (
@@ -74,19 +73,7 @@ function Item({ item, layout }: { item: TimelineItem; layout: Layout }) {
           <span>{item.sourceTitle}</span>
           {item.author && item.author !== item.sourceTitle && <span>· {item.author}</span>}
           <span>· {timeAgo(item.publishedAt)}</span>
-          {item.kind === 'video' && <span>· video</span>}
         </div>
-        {heading && (
-          <h3>
-            {item.url ? (
-              <a href={item.url} target="_blank" rel="noopener noreferrer">
-                {heading}
-              </a>
-            ) : (
-              heading
-            )}
-          </h3>
-        )}
         {item.summary && <p>{item.summary}</p>}
         {imagesBelow && <PostImages item={item} />}
         {item.categories.length > 0 && (
@@ -96,7 +83,7 @@ function Item({ item, layout }: { item: TimelineItem; layout: Layout }) {
             ))}
           </div>
         )}
-        {!heading && item.url && (
+        {item.url && (
           <a className="small" href={item.url} target="_blank" rel="noopener noreferrer">
             View on Bluesky
           </a>
@@ -173,9 +160,6 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           <p>{search.tag || before ? 'Nothing here yet.' : 'Your feed is empty.'}</p>
           <Link className="button primary" href="/people">
             Find people
-          </Link>{' '}
-          <Link className="button" href="/sources">
-            Add sources
           </Link>
         </div>
       ) : (

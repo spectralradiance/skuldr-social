@@ -17,6 +17,4 @@ export type FetchedFeed = {
   title: string | null
   siteUrl: string | null
   items: FetchedItem[]
-  etag?: string | null
-  lastModified?: string | null
 }

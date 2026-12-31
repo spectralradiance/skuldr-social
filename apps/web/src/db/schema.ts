@@ -42,14 +42,15 @@ export const oauthSessions = pgTable('oauth_sessions', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
+/** Feeds are Bluesky accounts. Rows of kind 'rss' are left from before Urdr took those over. */
 export type FeedKind = 'rss' | 'bsky_author'
 
 // One row per upstream source, shared by every subscriber on the instance so
-// each feed is fetched once regardless of how many users follow it.
+// each account is fetched once regardless of how many users added it.
 export const feeds = pgTable('feeds', {
   id: serial('id').primaryKey(),
   kind: text('kind').$type<FeedKind>().notNull(),
-  // RSS: the feed URL. bsky_author: the account DID.
+  // The account DID; for 'rss', the feed URL.
   url: text('url').notNull().unique(),
   title: text('title'),
   siteUrl: text('site_url'),
@@ -118,12 +119,12 @@ export const items = pgTable(
     title: text('title'),
     url: text('url'),
     author: text('author'),
-    // Plain text only. Full-text HTML needs a sanitizer before it can be shown.
+    // Plain text only.
     summary: text('summary'),
     imageUrl: text('image_url'),
     // Every picture of a Bluesky post; imageUrl is the first.
     images: jsonb('images').$type<PostImage[]>().notNull().default([]),
-    // RSS <category> / Atom <category term>; hashtags for Bluesky posts.
+    // Hashtags.
     categories: text('categories')
       .array()
       .notNull()
@@ -137,12 +138,12 @@ export const items = pgTable(
   ],
 )
 
-export type FilterField = 'any' | 'title' | 'summary' | 'author' | 'category'
+export type FilterField = 'any' | 'summary' | 'author' | 'category'
 export type FilterOp = 'contains' | 'not_contains'
 
 // A condition every item in scope must satisfy. "not contains" hides matches
-// (mute); "contains" keeps only matches. Scope narrows a filter to sources with
-// one tag or to one source; with neither it applies to everything.
+// (mute); "contains" keeps only matches. Scope narrows a filter to people with
+// one tag or to one person; with neither it applies to everything.
 export const contentFilters = pgTable(
   'content_filters',
   {

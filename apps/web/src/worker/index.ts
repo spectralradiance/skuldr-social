@@ -1,8 +1,8 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { refreshStaleFeeds } from '@/lib/feeds/service'
 
-// Background feed fetcher. Runs as its own container alongside the web app and
-// shares the Postgres database. Each pass only touches feeds that are due.
+// Background fetcher of people's posts. Runs as its own container alongside the web app and
+// shares the Postgres database. Each pass only touches accounts that are due.
 const TICK_MS = 60_000
 
 if (!process.env.DATABASE_URL) {
@@ -21,7 +21,7 @@ while (!stop.signal.aborted) {
   const started = Date.now()
   try {
     const n = await refreshStaleFeeds({ limit: 200 })
-    if (n) console.log(`refreshed ${n} feeds in ${Date.now() - started}ms`)
+    if (n) console.log(`refreshed ${n} accounts in ${Date.now() - started}ms`)
   } catch (err) {
     console.error('refresh pass failed', err)
   }

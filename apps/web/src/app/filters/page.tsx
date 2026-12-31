@@ -15,17 +15,15 @@ export default async function FiltersPage() {
     listTags(user.did),
     listSubscriptions(user.did),
   ])
-  const sourceName = new Map(subs.map((s) => [s.id, s.customTitle ?? s.title ?? s.url]))
+  const personName = new Map(subs.map((s) => [s.id, s.customTitle ?? s.title ?? s.url]))
 
   return (
     <div className="stack" style={{ maxWidth: 820 }}>
       <div>
         <h1 style={{ marginBottom: 4 }}>Filters</h1>
         <p className="muted" style={{ margin: 0 }}>
-          Every item must pass every filter that applies to it. Use <em>does not contain</em> to
-          hide things, and <em>contains</em> to keep only matching items from a source or tag.{' '}
-          <em>Category</em> matches the topics a feed attaches to each item (RSS categories, Bluesky
-          hashtags).
+          Every post must pass every filter that applies to it. Use <em>does not contain</em> to
+          hide things, and <em>contains</em> to keep only matching posts from a person or tag.
         </p>
       </div>
 
@@ -36,8 +34,8 @@ export default async function FiltersPage() {
           scopes={[
             { label: 'Tag', options: tags.map((t) => ({ value: `tag:${t.name}`, label: t.name })) },
             {
-              label: 'Source',
-              options: subs.map((s) => ({ value: `source:${s.id}`, label: sourceName.get(s.id)! })),
+              label: 'Person',
+              options: subs.map((s) => ({ value: `person:${s.id}`, label: personName.get(s.id)! })),
             },
           ]}
         />
@@ -57,10 +55,10 @@ export default async function FiltersPage() {
                   {' '}
                   ·{' '}
                   {f.scopeSubscriptionId != null
-                    ? `only ${sourceName.get(f.scopeSubscriptionId) ?? 'one source'}`
+                    ? `only ${personName.get(f.scopeSubscriptionId) ?? 'one person'}`
                     : f.scopeTag != null
-                      ? `only sources tagged ${f.scopeTag}`
-                      : 'all sources'}
+                      ? `only people tagged ${f.scopeTag}`
+                      : 'everyone'}
                 </span>
               </span>
               <form action={toggleFilterAction}>

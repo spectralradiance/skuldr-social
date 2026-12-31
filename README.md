@@ -11,16 +11,15 @@ for the plan and roadmap.
 ## What works today
 
 - AT Protocol OAuth sign-in (no passwords stored)
+- Find people on Bluesky, by search, from who you follow there, or from suggestions, and read
+  their posts in one feed
+- Tags for people, tag views, and timeline / grid / magazine layouts
+- Filters: contains / does not contain on text, author or hashtag, case-sensitive or not, for
+  everyone, a tag, or one person
 - JSON export of instance data; repo (.car) download from your PDS
 
-This repo started as a social feed reader. Those features still work here, but they are
-moving to Urdr Reader and will be removed once it has them:
-
-- Find sources by name (verified directory, feeds others here follow, Bluesky accounts), or paste a site, feed URL, or `@handle`; feeds are auto-discovered
-- Tags per source, tag views, and timeline / grid / magazine layouts
-- Content filters: contains / does not contain on title, text, author or category, case-sensitive or not, for everything, a tag, or one source
-- OPML import and export
-- Each upstream feed is fetched once per instance, with ETag/Last-Modified caching
+RSS, Substack and news feeds, and OPML, were here first and are now in Urdr Reader. A feed left
+in an older database isn't shown, but it's still in the JSON export.
 
 ## Local development
 
@@ -56,12 +55,12 @@ cp .env.docker.example .env   # fill in DOMAIN, secrets, and OAUTH_PRIVATE_KEYS
 docker compose up -d
 ```
 
-This runs Postgres, the web app, a background feed worker, and Caddy.
+This runs Postgres, the web app, a background worker that fetches posts, and Caddy.
 
 ### On one machine, without Docker
 
 A small instance can run as a single Node process on the embedded database (PGlite) instead
-of Postgres, with feeds refreshed from the web process. In `apps/web/.env.production.local`:
+of Postgres, with posts refreshed from the web process. In `apps/web/.env.production.local`:
 
 ```bash
 PUBLIC_URL=https://social.example.com
@@ -77,8 +76,8 @@ does that without opening ports: route the domain to `http://127.0.0.1:3100`.
 ## Layout
 
 ```
-apps/web/            Next.js app, feed worker, Drizzle schema + migrations
-  src/lib/feeds/     source discovery, RSS + Bluesky fetchers, SSRF-safe fetch, OPML (moving to Urdr)
+apps/web/            Next.js app, background worker, Drizzle schema + migrations
+  src/lib/feeds/     people's posts from Bluesky, tags and filters
   src/lib/oauth.ts   AT Protocol OAuth client (loopback in dev, confidential in prod)
 docs/PLAN.md         plan review and phased roadmap
 ```

@@ -52,7 +52,7 @@ export function AddFilterForm({
         <div>
           <label htmlFor="f-scope">Applies to</label>
           <select id="f-scope" name="scope" defaultValue="all">
-            <option value="all">All sources</option>
+            <option value="all">Everyone</option>
             {scopes.map(
               (g) =>
                 g.options.length > 0 && (

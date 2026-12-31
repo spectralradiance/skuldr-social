@@ -1,67 +1,28 @@
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm'
 import { getDb, schema } from '@/db'
-import type { FeedKind } from '@/db/schema'
 import { env } from '../env'
 import { fetchBskyAuthor, resolveBskyAccount } from './bsky'
-import { discoverFeedUrl, fetchRss } from './rss'
 import { filterCondition, type ContentFilter } from './filters'
 
 const { feeds, items, subscriptions, tags, subscriptionTags } = schema
 
-const HANDLE_RE = /^@?([a-z0-9-]+\.)+[a-z]{2,}$/i
+/**
+ * RSS feeds were followed here before Urdr took them over. Any left in the database are ignored,
+ * not deleted, and are still in the data export.
+ */
+const isPerson = eq(feeds.kind, 'bsky_author')
 
 /**
- * Classify user input as a Bluesky account or a web address. With `isFeedUrl`
- * (OPML import) the URL is used as-is rather than discovered, so a feed that's
- * temporarily down is still subscribed and retried later.
+ * Puts a Bluesky account, by DID or handle, in someone's feed. Its row is shared by everyone here
+ * who added it, so its posts are fetched once.
  */
-export async function resolveSource(
-  input: string,
-  { isFeedUrl = false } = {},
-): Promise<{ kind: FeedKind; url: string }> {
-  const raw = input.trim()
-  const bskyProfile = raw.match(/^https?:\/\/bsky\.app\/profile\/([^/?#]+)/i)?.[1]
-  const isHandle =
-    HANDLE_RE.test(raw) && (raw.startsWith('@') || raw.toLowerCase().endsWith('.bsky.social'))
-  if (bskyProfile || raw.startsWith('did:') || isHandle) {
-    const account = await resolveBskyAccount((bskyProfile ?? raw).replace(/^@/, ''))
-    return { kind: 'bsky_author', url: account.did }
-  }
-  // A bare domain like "example.substack.com" is treated as a website.
-  const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
-  if (isFeedUrl) return { kind: 'rss', url: new URL(url).toString() }
-  return { kind: 'rss', url: await discoverFeedUrl(url) }
-}
-
-async function upsertFeed(kind: FeedKind, url: string) {
+export async function addSubscription(userDid: string, actor: string) {
+  const { did } = await resolveBskyAccount(actor)
   const db = await getDb()
-  const [existing] = await db.select().from(feeds).where(eq(feeds.url, url))
-  if (existing) return existing
-  const [created] = await db.insert(feeds).values({ kind, url }).onConflictDoNothing().returning()
-  return created ?? (await db.select().from(feeds).where(eq(feeds.url, url)))[0]
-}
-
-export async function addSubscription(
-  userDid: string,
-  input: string,
-  tagNames: string[] = [],
-  opts: { isFeedUrl?: boolean } = {},
-) {
-  const db = await getDb()
-  const { kind, url } = await resolveSource(input, opts)
-  const feed = await upsertFeed(kind, url)
+  await db.insert(feeds).values({ kind: 'bsky_author', url: did }).onConflictDoNothing()
+  const [feed] = await db.select().from(feeds).where(eq(feeds.url, did))
   if (!feed.lastFetchedAt) await refreshFeed(feed.id)
-
-  const [sub] = await db
-    .insert(subscriptions)
-    .values({ userDid, feedId: feed.id })
-    .onConflictDoUpdate({
-      target: [subscriptions.userDid, subscriptions.feedId],
-      set: { feedId: feed.id },
-    })
-    .returning()
-  if (tagNames.length) await setSubscriptionTags(userDid, sub.id, tagNames, { merge: true })
-  return sub
+  await db.insert(subscriptions).values({ userDid, feedId: feed.id }).onConflictDoNothing()
 }
 
 export async function removeSubscription(userDid: string, subscriptionId: number) {
@@ -79,7 +40,6 @@ export async function setSubscriptionTags(
   userDid: string,
   subscriptionId: number,
   rawNames: string[],
-  { merge = false } = {},
 ) {
   const db = await getDb()
   const [sub] = await db
@@ -102,8 +62,7 @@ export async function setSubscriptionTags(
         .where(and(eq(tags.userDid, userDid), inArray(tags.name, names)))
     : []
 
-  if (!merge)
-    await db.delete(subscriptionTags).where(eq(subscriptionTags.subscriptionId, subscriptionId))
+  await db.delete(subscriptionTags).where(eq(subscriptionTags.subscriptionId, subscriptionId))
   if (tagRows.length) {
     await db
       .insert(subscriptionTags)
@@ -122,19 +81,7 @@ export async function refreshFeed(feedId: number) {
   if (!feed) return
 
   try {
-    const result =
-      feed.kind === 'bsky_author'
-        ? await fetchBskyAuthor(feed.url)
-        : await fetchRss(feed.url, { etag: feed.etag, lastModified: feed.lastModified })
-
-    if (result === 'not-modified') {
-      await db
-        .update(feeds)
-        .set({ lastFetchedAt: new Date(), lastError: null })
-        .where(eq(feeds.id, feedId))
-      return
-    }
-
+    const result = await fetchBskyAuthor(feed.url)
     if (result.items.length) {
       await db
         .insert(items)
@@ -156,8 +103,6 @@ export async function refreshFeed(feedId: number) {
       .set({
         title: result.title ?? feed.title,
         siteUrl: result.siteUrl ?? feed.siteUrl,
-        etag: result.etag ?? null,
-        lastModified: result.lastModified ?? null,
         lastFetchedAt: new Date(),
         lastError: null,
       })
@@ -171,21 +116,21 @@ export async function refreshFeed(feedId: number) {
   }
 }
 
-/** Refresh feeds that haven't been fetched in FEED_REFRESH_MINUTES. */
+/** Fetch the posts of people who haven't been looked at in FEED_REFRESH_MINUTES. */
 export async function refreshStaleFeeds({
   limit = 50,
   userDid,
 }: { limit?: number; userDid?: string } = {}) {
   const db = await getDb()
   const cutoff = new Date(Date.now() - env.feedRefreshMinutes * 60_000)
-  const stale = or(isNull(feeds.lastFetchedAt), lt(feeds.lastFetchedAt, cutoff))
+  const stale = and(isPerson, or(isNull(feeds.lastFetchedAt), lt(feeds.lastFetchedAt, cutoff)))
   const rows = userDid
     ? await db
         .select({ id: feeds.id })
         .from(feeds)
         .innerJoin(subscriptions, eq(subscriptions.feedId, feeds.id))
         .where(and(eq(subscriptions.userDid, userDid), stale))
-        // Longest waiting first, or with many sources some would never get a turn.
+        // Longest waiting first, or with many people some would never get a turn.
         .orderBy(sql`${feeds.lastFetchedAt} asc nulls first`)
         .limit(limit)
     : await db
@@ -207,7 +152,8 @@ export async function refreshStaleFeeds({
   return rows.length
 }
 
-export async function listSubscriptions(userDid: string) {
+/** The people in someone's feed; with `all`, also any RSS feeds left from before. */
+export async function listSubscriptions(userDid: string, { all = false } = {}) {
   const db = await getDb()
   const subs = await db
     .select({
@@ -223,7 +169,7 @@ export async function listSubscriptions(userDid: string) {
     })
     .from(subscriptions)
     .innerJoin(feeds, eq(feeds.id, subscriptions.feedId))
-    .where(eq(subscriptions.userDid, userDid))
+    .where(and(eq(subscriptions.userDid, userDid), all ? undefined : isPerson))
     .orderBy(asc(sql`lower(coalesce(${subscriptions.customTitle}, ${feeds.title}, ${feeds.url}))`))
 
   const tagLinks = subs.length
@@ -253,8 +199,10 @@ export async function listTags(userDid: string) {
   return db
     .select({ name: tags.name, count: sql<number>`count(${subscriptionTags.subscriptionId})::int` })
     .from(tags)
-    .leftJoin(subscriptionTags, eq(subscriptionTags.tagId, tags.id))
-    .where(eq(tags.userDid, userDid))
+    .innerJoin(subscriptionTags, eq(subscriptionTags.tagId, tags.id))
+    .innerJoin(subscriptions, eq(subscriptions.id, subscriptionTags.subscriptionId))
+    .innerJoin(feeds, eq(feeds.id, subscriptions.feedId))
+    .where(and(eq(tags.userDid, userDid), isPerson))
     .groupBy(tags.id, tags.name)
     .orderBy(asc(sql`lower(${tags.name})`))
 }
@@ -264,7 +212,7 @@ export type FeedQuery = { tag?: string; before?: Date; filters?: ContentFilter[]
 export async function getTimeline(userDid: string, q: FeedQuery = {}) {
   const db = await getDb()
   const limit = q.limit ?? 60
-  const conditions = [eq(subscriptions.userDid, userDid)]
+  const conditions = [eq(subscriptions.userDid, userDid), isPerson]
   if (q.before) conditions.push(lt(items.publishedAt, q.before))
   if (q.tag) {
     conditions.push(sql`exists (
@@ -276,8 +224,6 @@ export async function getTimeline(userDid: string, q: FeedQuery = {}) {
   return db
     .select({
       id: items.id,
-      kind: items.kind,
-      title: items.title,
       url: items.url,
       author: items.author,
       summary: items.summary,
@@ -286,7 +232,6 @@ export async function getTimeline(userDid: string, q: FeedQuery = {}) {
       categories: items.categories,
       publishedAt: items.publishedAt,
       sourceTitle: sql<string>`coalesce(${subscriptions.customTitle}, ${feeds.title}, ${feeds.url})`,
-      sourceKind: feeds.kind,
     })
     .from(items)
     .innerJoin(feeds, eq(feeds.id, items.feedId))

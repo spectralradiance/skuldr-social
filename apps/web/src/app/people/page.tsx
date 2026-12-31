@@ -1,7 +1,8 @@
 import type { Person } from '@/lib/feeds/bsky'
+import { listSubscriptions } from '@/lib/feeds/service'
 import { findPeople } from '@/lib/people'
 import { requireUser } from '@/lib/session'
-import { addAllFollowsAction, addPersonAction } from '../actions'
+import { addAllFollowsAction, addPersonAction, removePersonAction, setTagsAction } from '../actions'
 
 /** How many of your Bluesky follows to list; the button adds them all. */
 const LISTED = 30
@@ -44,6 +45,66 @@ function People({ people, inFeed }: { people: Person[]; inFeed: Set<string> }) {
   )
 }
 
+type Added = Awaited<ReturnType<typeof listSubscriptions>>[number]
+
+/** The people in the feed, to tag or remove. */
+function InFeed({ people }: { people: Added[] }) {
+  return (
+    <table className="in-feed">
+      <tbody>
+        {people.map((p) => {
+          const name = p.customTitle ?? p.title ?? p.url
+          return (
+            <tr key={p.id}>
+              <td>
+                <a
+                  className="title"
+                  href={p.siteUrl ?? `https://bsky.app/profile/${p.url}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {name}
+                </a>
+                <div className="small muted">
+                  {p.lastError ? (
+                    <span className="error">Error: {p.lastError}</span>
+                  ) : p.lastFetchedAt ? (
+                    `updated ${p.lastFetchedAt.toLocaleString()}`
+                  ) : (
+                    'not fetched yet'
+                  )}
+                </div>
+              </td>
+              <td>
+                <form action={setTagsAction} className="inline-form">
+                  <input type="hidden" name="subscriptionId" value={p.id} />
+                  <input
+                    type="text"
+                    name="tags"
+                    defaultValue={p.tags.join(', ')}
+                    placeholder="Add tags"
+                    aria-label={`Tags for ${name}`}
+                  />
+                  <button type="submit">Save</button>
+                </form>
+              </td>
+              {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- labelled by the Remove button, deeper than the rule looks */}
+              <td className="actions">
+                <form action={removePersonAction}>
+                  <input type="hidden" name="subscriptionId" value={p.id} />
+                  <button type="submit" className="link danger" aria-label={`Remove ${name}`}>
+                    Remove
+                  </button>
+                </form>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 export default async function PeoplePage({
   searchParams,
 }: {
@@ -51,11 +112,14 @@ export default async function PeoplePage({
 }) {
   const user = await requireUser()
   const q = ((await searchParams).q ?? '').trim().slice(0, 100)
-  const { inFeed, results, similar, follows } = await findPeople(user.did, q)
+  const [{ inFeed, results, similar, follows }, added] = await Promise.all([
+    findPeople(user.did, q),
+    listSubscriptions(user.did),
+  ])
 
   return (
     <div className="stack" style={{ maxWidth: 680 }}>
-      <h1>Find people</h1>
+      <h1>People</h1>
       <p className="muted">
         Adding someone puts their posts in your feed here. It doesn’t follow them on Bluesky, and
         they aren’t told.
@@ -64,7 +128,7 @@ export default async function PeoplePage({
       <section className="card stack">
         <form className="row">
           <div className="grow">
-            <label htmlFor="q">Search Bluesky by name or topic</label>
+            <label htmlFor="q">Search Bluesky by name, handle or topic</label>
             <input id="q" name="q" type="text" defaultValue={q} placeholder="poetry, astronomy…" />
           </div>
           <button className="primary" type="submit">
@@ -83,6 +147,13 @@ export default async function PeoplePage({
 
       {!q && (
         <>
+          {added.length > 0 && (
+            <section className="card stack">
+              <h2 style={{ margin: 0, fontSize: 18 }}>In your feed</h2>
+              <InFeed people={added} />
+            </section>
+          )}
+
           <section className="card stack">
             <h2 style={{ margin: 0, fontSize: 18 }}>You might like</h2>
             {similar?.length ? (
@@ -108,7 +179,7 @@ export default async function PeoplePage({
                   <button className="primary" type="submit">
                     Add all {follows.length}
                   </button>
-                  <span className="small muted">You can remove anyone in Sources.</span>
+                  <span className="small muted">You can remove anyone above.</span>
                 </form>
                 <People people={follows.slice(0, LISTED)} inFeed={inFeed} />
                 {follows.length > LISTED && (

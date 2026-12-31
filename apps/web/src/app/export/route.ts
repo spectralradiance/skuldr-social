@@ -1,18 +1,18 @@
-import { listSubscriptions, listTags } from '@/lib/feeds/service'
+import { listSubscriptions } from '@/lib/feeds/service'
 import { currentUser } from '@/lib/session'
 
 // Everything this instance stores about the user that isn't already in their PDS.
 export async function GET() {
   const user = await currentUser()
   if (!user) return new Response('Unauthorized', { status: 401 })
-  const [subscriptions, tags] = await Promise.all([listSubscriptions(user.did), listTags(user.did)])
+  const subscriptions = await listSubscriptions(user.did, { all: true })
   const body = {
     exportedAt: new Date().toISOString(),
     // Was rhyza-export/1 before the rename; an importer should accept both.
     format: 'skuldr-export/1',
     account: { did: user.did, handle: user.handle },
     settings: user.settings,
-    tags: tags.map((t) => t.name),
+    tags: [...new Set(subscriptions.flatMap((s) => s.tags))].toSorted(),
     subscriptions: subscriptions.map((s) => ({
       kind: s.kind,
       url: s.url,

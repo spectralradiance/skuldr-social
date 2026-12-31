@@ -15,7 +15,7 @@ which was the MVP, moves to Urdr Reader.
 | --- | --- |
 | Identity and sign-in (AT Protocol OAuth) | Urdr may reuse it to sync |
 | Posting, replies, quotes, likes, follows | |
-| Bluesky accounts as *people* you follow, with threads | |
+| Bluesky accounts as *people* you follow, with threads; tags and filters for them | |
 | ActivityPub (Mastodon) bridge | |
 | Personal site: pages, galleries, stories, themes | Verdandi sends finished drafts in |
 | A share URL that starts a post with text prefilled | Called by Urdr and Verdandi |
@@ -68,7 +68,7 @@ opt-in sync write the same record types.
 - **Stories:** call them "expiring on this instance", never "disappearing" (hurdle #2).
 - **Newsletter inbox:** reading newsletters is Urdr's job. If it's built, it's built
   there; it's no longer on this roadmap.
-- **Mastodon:** profiles are an RSS source type today. Whether they stay as feeds in Urdr
+- **Mastodon:** profiles can be followed as RSS feeds in Urdr. Whether they stay there
   or become people you follow here (through ActivityPub) is an open question.
 - **Metrics:** replace the feed metric with "weekly active people who posted or replied
   at least once" and "personal sites published".
@@ -97,9 +97,10 @@ opt-in sync write the same record types.
 - [x] Register the lexicon domain (`skuldr.app`) and move `app.rhyza.*` to `app.skuldr.*` before any records are published
 - [ ] Governance (lexicon changes, template gallery)
 
-**Built here, moving to Urdr Reader** (was Phase 1a, "Consolidated feed")
+**Built here, now in Urdr Reader** (was Phase 1a, "Consolidated feed")
 
-Done in this repo; Urdr takes it over. Remove each piece from Skuldr once Urdr has it.
+Urdr took over everything to do with RSS, and it's gone from here since Dec 31. What works on
+people's posts stayed: tags, filters, layouts and the background worker.
 - [x] Sources: RSS/Atom (Substack, YouTube, Mastodon, news) and Bluesky accounts
 - [x] Shared feed fetching with conditional requests; background worker
 - [x] User tags on sources; tag views
@@ -108,9 +109,9 @@ Done in this repo; Urdr takes it over. Remove each piece from Skuldr once Urdr h
 - [x] Item categories (RSS/Atom `<category>`, Bluesky hashtags)
 - [x] Source search: bundled directory + feeds followed on the instance + Bluesky typeahead
 - [x] OPML import/export
-- [ ] Urdr has the feed engine → remove RSS, Substack, news and YouTube sources, OPML,
-      feed tags and filters, and the directory from Skuldr
-- [ ] Update the README and the signed-in home page to "publish and connect"
+- [x] Urdr has the feed engine → remove RSS, Substack, news and YouTube sources, OPML,
+      and the directory from Skuldr
+- [~] Update the README (done) and the signed-in home page to "publish and connect"
 
 Not started, now Urdr's: rule-based tagging, more filter options, directory browsing,
 full-text reading view, and the image proxy for feed images.
