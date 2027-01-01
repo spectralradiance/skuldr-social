@@ -18,6 +18,7 @@ which was the MVP, moves to Urdr Reader.
 | Bluesky accounts as *people* you follow, with threads; tags and filters for them | |
 | ActivityPub (Mastodon) bridge | |
 | Personal site: pages, galleries, stories, themes | Verdandi sends finished drafts in |
+| Contacts: a private address book, never published | |
 | A share URL that starts a post with text prefilled | Called by Urdr and Verdandi |
 | Data export (repo .car, JSON) | |
 | | **Urdr:** RSS, Substack, news and YouTube feeds; OPML; tags and filter rules on feeds; full-text reading; newsletters |
@@ -125,6 +126,8 @@ full-text reading view, and the image proxy for feed images.
 - [~] Docker Compose with Caddy TLS — written, not yet run (no Docker on the dev machine)
 - [ ] Bluesky accounts as people: follow and unfollow, home timeline, profiles
 - [x] Threads and replies
+- [x] Contacts: a private address book with emails, links and tags. It stays in the instance's
+      database, like drafts: the repo is public. Its tags are separate from the feed's
 - [~] Compose replies (done), posts and quotes (with link cards; reuse the SSRF-safe fetch for previews)
 - [~] Likes (done) and reposts
 - [ ] Share URL: `/share?text=…&url=…` opens the composer prefilled. Urdr and Verdandi link to it

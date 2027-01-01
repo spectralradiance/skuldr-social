@@ -1,3 +1,4 @@
+import { listContacts } from '@/lib/contacts'
 import { listSubscriptions } from '@/lib/feeds/service'
 import { currentUser } from '@/lib/session'
 
@@ -5,7 +6,10 @@ import { currentUser } from '@/lib/session'
 export async function GET() {
   const user = await currentUser()
   if (!user) return new Response('Unauthorized', { status: 401 })
-  const subscriptions = await listSubscriptions(user.did, { all: true })
+  const [subscriptions, contacts] = await Promise.all([
+    listSubscriptions(user.did, { all: true }),
+    listContacts(user.did),
+  ])
   const body = {
     exportedAt: new Date().toISOString(),
     // Was rhyza-export/1 before the rename; an importer should accept both.
@@ -20,6 +24,7 @@ export async function GET() {
       siteUrl: s.siteUrl,
       tags: s.tags,
     })),
+    contacts: contacts.map(({ name, emails, links, tags }) => ({ name, emails, links, tags })),
   }
   return new Response(JSON.stringify(body, null, 2), {
     headers: {

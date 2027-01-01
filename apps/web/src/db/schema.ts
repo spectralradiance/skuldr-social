@@ -104,6 +104,35 @@ export const subscriptionTags = pgTable(
   (t) => [primaryKey({ columns: [t.subscriptionId, t.tagId] })],
 )
 
+// Someone's private address book. Only ever kept here: nothing writes it to their AT Protocol
+// repo, which is public, and its tags are its own, so they don't show as tabs on the feed.
+export const contacts = pgTable(
+  'contacts',
+  {
+    id: serial('id').primaryKey(),
+    userDid: text('user_did')
+      .notNull()
+      .references(() => users.did, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    emails: text('emails')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    // Web addresses of their profiles and sites.
+    links: text('links')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    tags: text('tags')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('contacts_user').on(t.userDid)],
+)
+
 /** A picture in a post: a small copy, the full one, and its description. */
 export type PostImage = { thumb: string; full: string; alt: string }
 
