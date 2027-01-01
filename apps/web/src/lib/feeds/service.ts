@@ -93,6 +93,7 @@ export async function refreshFeed(feedId: number) {
             summary: sql`excluded.summary`,
             imageUrl: sql`excluded.image_url`,
             images: sql`excluded.images`,
+            link: sql`excluded.link`,
             url: sql`excluded.url`,
             categories: sql`excluded.categories`,
           },
@@ -103,6 +104,8 @@ export async function refreshFeed(feedId: number) {
       .set({
         title: result.title ?? feed.title,
         siteUrl: result.siteUrl ?? feed.siteUrl,
+        handle: result.handle,
+        avatar: result.avatar,
         lastFetchedAt: new Date(),
         lastError: null,
       })
@@ -164,6 +167,8 @@ export async function listSubscriptions(userDid: string, { all = false } = {}) {
       url: feeds.url,
       title: feeds.title,
       siteUrl: feeds.siteUrl,
+      handle: feeds.handle,
+      avatar: feeds.avatar,
       lastFetchedAt: feeds.lastFetchedAt,
       lastError: feeds.lastError,
     })
@@ -224,14 +229,17 @@ export async function getTimeline(userDid: string, q: FeedQuery = {}) {
   return db
     .select({
       id: items.id,
+      uri: items.guid,
       url: items.url,
-      author: items.author,
       summary: items.summary,
       imageUrl: items.imageUrl,
       images: items.images,
+      link: items.link,
       categories: items.categories,
       publishedAt: items.publishedAt,
-      sourceTitle: sql<string>`coalesce(${subscriptions.customTitle}, ${feeds.title}, ${feeds.url})`,
+      name: sql<string>`coalesce(${subscriptions.customTitle}, ${feeds.title}, ${feeds.url})`,
+      handle: feeds.handle,
+      avatar: feeds.avatar,
     })
     .from(items)
     .innerJoin(feeds, eq(feeds.id, items.feedId))

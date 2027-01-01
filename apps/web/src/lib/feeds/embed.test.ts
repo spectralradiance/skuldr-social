@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isUnsuggestable, readEmbed } from './embed'
+import { isHidden, isUnsuggestable, readEmbed } from './embed'
 
 const image = (n: number) => ({ thumb: `t${n}`, fullsize: `f${n}`, alt: `alt ${n}` })
 
@@ -12,6 +12,14 @@ describe('isUnsuggestable', () => {
   })
 })
 
+describe('isHidden', () => {
+  it('hides spam from conversations, but not sensitive posts, whose pictures are left out', () => {
+    expect(isHidden([{ val: 'spam' }])).toBe(true)
+    expect(isHidden([{ val: 'spam', neg: true }])).toBe(false)
+    expect(isHidden([{ val: 'porn' }])).toBe(false)
+  })
+})
+
 describe('readEmbed', () => {
   it('keeps every picture, with its alt text', () => {
     expect(readEmbed({ images: [image(1), image(2)] })).toEqual({
@@ -20,7 +28,7 @@ describe('readEmbed', () => {
         { thumb: 't2', full: 'f2', alt: 'alt 2' },
       ],
       imageUrl: 't1',
-      linkTitle: null,
+      link: null,
     })
   })
 
@@ -30,10 +38,15 @@ describe('readEmbed', () => {
 
   it('uses the still of a video or link card', () => {
     expect(readEmbed({ thumbnail: 'v' })).toMatchObject({ images: [], imageUrl: 'v' })
-    expect(readEmbed({ external: { thumb: 'c', title: 'Card' } })).toMatchObject({
+    const external = { uri: 'https://example.com/a', thumb: 'c', title: 'Card' }
+    expect(readEmbed({ external })).toMatchObject({
       imageUrl: 'c',
-      linkTitle: 'Card',
+      link: { url: 'https://example.com/a', title: 'Card', description: '' },
     })
+  })
+
+  it('makes no card of a link that is not a web page', () => {
+    expect(readEmbed({ external: { uri: 'javascript:alert(1)', title: 'x' } }).link).toBeNull()
   })
 
   it('shows nothing from a post labelled sensitive, unless the label was withdrawn', () => {
@@ -44,6 +57,6 @@ describe('readEmbed', () => {
   })
 
   it('copes with no embed', () => {
-    expect(readEmbed(undefined)).toEqual({ images: [], imageUrl: null, linkTitle: null })
+    expect(readEmbed(undefined)).toEqual({ images: [], imageUrl: null, link: null })
   })
 })

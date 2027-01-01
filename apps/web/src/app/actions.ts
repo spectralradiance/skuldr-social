@@ -14,6 +14,7 @@ import {
   setFilterEnabled,
 } from '@/lib/feeds/filters'
 import { getBskyFollows } from '@/lib/feeds/bsky'
+import { likePost, PostError, replyToPost, unlikePost } from '@/lib/feeds/posts'
 import {
   addSubscription,
   normalizeTags,
@@ -21,8 +22,10 @@ import {
   removeSubscription,
   setSubscriptionTags,
 } from '@/lib/feeds/service'
+import { getUserAgent } from '@/lib/agent'
 import { toAppearance } from '@/lib/appearance'
 import { addPeople } from '@/lib/people'
+import { isPostUri } from '@/lib/post-uri'
 import { requireUser } from '@/lib/session'
 
 export type ActionState = { ok?: string; error?: string }
@@ -137,4 +140,44 @@ export async function deleteFilterAction(form: FormData) {
   const user = await requireUser()
   await deleteFilter(user.did, Number(form.get('id')))
   revalidatePath('/', 'layout')
+}
+
+const SIGNED_OUT = 'Your Bluesky sign-in has ended. Sign out and in again.'
+
+/** What went wrong, for the person: only our own messages, not Bluesky's. */
+function explain(err: unknown) {
+  if (err instanceof PostError) return err.message
+  console.error('Bluesky did not take that', err)
+  return 'Bluesky didn’t take that. Try again in a moment.'
+}
+
+export type LikeResult = { likeUri: string | null } | { error: string }
+
+/** Like a post, or take back the like given. */
+export async function likeAction(uri: string, likeUri: string | null): Promise<LikeResult> {
+  const user = await requireUser()
+  if (!isPostUri(uri)) return { error: 'That isn’t a post.' }
+  const agent = await getUserAgent(user.did)
+  if (!agent) return { error: SIGNED_OUT }
+  try {
+    if (!likeUri) return { likeUri: await likePost(agent, uri) }
+    await unlikePost(agent, user.did, likeUri)
+    return { likeUri: null }
+  } catch (err) {
+    return { error: explain(err) }
+  }
+}
+
+export async function replyAction(uri: string, text: string): Promise<ActionState> {
+  const user = await requireUser()
+  if (!isPostUri(uri)) return { error: 'That isn’t a post.' }
+  const agent = await getUserAgent(user.did)
+  if (!agent) return { error: SIGNED_OUT }
+  try {
+    await replyToPost(agent, uri, text)
+  } catch (err) {
+    return { error: explain(err) }
+  }
+  revalidatePath('/post/[did]/[rkey]', 'page')
+  return { ok: 'Reply posted.' }
 }

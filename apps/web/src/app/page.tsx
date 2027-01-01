@@ -1,23 +1,19 @@
 import Link from 'next/link'
 import { after } from 'next/server'
+import { Icon } from '@/components/icons'
+import { Post, type LiveStates } from '@/components/post'
 import type { Layout } from '@/db/schema'
+import { getUserAgent } from '@/lib/agent'
+import { publicAgent } from '@/lib/feeds/bsky'
 import { listFilters } from '@/lib/feeds/filters'
-import { getTimeline, listTags, refreshStaleFeeds, type TimelineItem } from '@/lib/feeds/service'
+import { getLiveStates } from '@/lib/feeds/posts'
+import { getTimeline, listTags, refreshStaleFeeds } from '@/lib/feeds/service'
 import { requireUser } from '@/lib/session'
 import { refreshAction } from './actions'
 
 const LAYOUTS: Layout[] = ['timeline', 'grid', 'magazine']
 
 type Search = { tag?: string; layout?: string; before?: string }
-
-function timeAgo(d: Date) {
-  const s = (Date.now() - d.getTime()) / 1000
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.floor(s / 60)}m`
-  if (s < 86400) return `${Math.floor(s / 3600)}h`
-  if (s < 86400 * 7) return `${Math.floor(s / 86400)}d`
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-}
 
 function href(base: Search, patch: Partial<Search>) {
   const params = new URLSearchParams()
@@ -26,71 +22,12 @@ function href(base: Search, patch: Partial<Search>) {
   return qs ? `/?${qs}` : '/'
 }
 
-/** A post's pictures under its text; each opens in full. */
-function PostImages({ item }: { item: TimelineItem }) {
-  if (item.images.length === 0) {
-    // A video or link card: its still leads to the post.
-    if (!item.imageUrl || !item.url) return null
-    return (
-      <a className="post-images" href={item.url} target="_blank" rel="noopener noreferrer">
-        <img src={item.imageUrl} alt="Open post" loading="lazy" referrerPolicy="no-referrer" />
-      </a>
-    )
+async function loadLive(userDid: string, uris: string[]): Promise<LiveStates> {
+  try {
+    return await getLiveStates((await getUserAgent(userDid)) ?? publicAgent, uris)
+  } catch {
+    return new Map() // The feed still reads without its counts.
   }
-  return (
-    <div className={`post-images ${item.images.length > 1 ? 'many' : ''}`}>
-      {item.images.map((image) => (
-        <a key={image.full} href={image.full} target="_blank" rel="noopener noreferrer">
-          <img
-            src={image.thumb}
-            alt={image.alt || 'Picture without a description'}
-            title={image.alt || undefined}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-          />
-        </a>
-      ))}
-    </div>
-  )
-}
-
-function Item({ item, layout }: { item: TimelineItem; layout: Layout }) {
-  // In the timeline a post's pictures go under its text; elsewhere the first one leads.
-  const imagesBelow = layout === 'timeline'
-  return (
-    <article className="item">
-      {!imagesBelow && item.imageUrl && (
-        <img
-          className="thumb"
-          src={item.imageUrl}
-          alt={item.images[0]?.alt ?? ''}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-        />
-      )}
-      <div className="body">
-        <div className="meta">
-          <span>{item.sourceTitle}</span>
-          {item.author && item.author !== item.sourceTitle && <span>· {item.author}</span>}
-          <span>· {timeAgo(item.publishedAt)}</span>
-        </div>
-        {item.summary && <p>{item.summary}</p>}
-        {imagesBelow && <PostImages item={item} />}
-        {item.categories.length > 0 && (
-          <div className="cats">
-            {item.categories.slice(0, 4).map((c) => (
-              <span key={c}>{c}</span>
-            ))}
-          </div>
-        )}
-        {item.url && (
-          <a className="small" href={item.url} target="_blank" rel="noopener noreferrer">
-            View on Bluesky
-          </a>
-        )}
-      </div>
-    </article>
-  )
 }
 
 export default async function FeedPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -110,49 +47,61 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
     before: before && !Number.isNaN(before.getTime()) ? before : undefined,
     filters,
   })
+  // Not awaited: posts show at once, and their likes and replies follow.
+  const live = loadLive(
+    user.did,
+    items.map((i) => i.uri),
+  )
 
   // Without a separate worker (embedded dev database), refresh after responding.
   if (!process.env.DATABASE_URL) after(() => refreshStaleFeeds({ userDid: user.did }))
 
   const last = items.at(-1)
   return (
-    <>
-      <div className="toolbar">
-        <Link
-          className={`pill ${!search.tag ? 'active' : ''}`}
-          href={href(search, { tag: undefined, before: undefined })}
-        >
-          All
-        </Link>
-        {tags.map((t) => (
+    <div className={`feed feed-${layout}`}>
+      <div className="feed-bar">
+        <nav className="tabs" aria-label="Tags">
           <Link
-            key={t.name}
-            className={`pill ${search.tag === t.name ? 'active' : ''}`}
-            href={href(search, { tag: t.name, before: undefined })}
+            aria-current={search.tag ? undefined : 'page'}
+            href={href(search, { tag: undefined, before: undefined })}
           >
-            {t.name}
+            Everyone
           </Link>
-        ))}
-        <span className="spacer" />
-        {filters.length > 0 && (
-          <Link className="small muted" href="/filters">
-            {filters.length} {filters.length === 1 ? 'filter' : 'filters'} on
-          </Link>
-        )}
-        <div className="segmented" aria-label="Layout">
-          {LAYOUTS.map((l) => (
+          {tags.map((t) => (
             <Link
-              key={l}
-              className={l === layout ? 'active' : ''}
-              href={href(search, { layout: l })}
+              key={t.name}
+              aria-current={search.tag === t.name ? 'page' : undefined}
+              href={href(search, { tag: t.name, before: undefined })}
             >
-              {l}
+              {t.name}
             </Link>
           ))}
+        </nav>
+        <div className="feed-tools">
+          {filters.length > 0 && (
+            <Link className="small muted filters-on" href="/filters">
+              {filters.length} {filters.length === 1 ? 'filter' : 'filters'} on
+            </Link>
+          )}
+          <div className="segmented" role="group" aria-label="Layout">
+            {LAYOUTS.map((l) => (
+              <Link
+                key={l}
+                aria-current={l === layout ? 'true' : undefined}
+                aria-label={`${l} layout`}
+                title={l}
+                href={href(search, { layout: l })}
+              >
+                <Icon name={l} size={18} />
+              </Link>
+            ))}
+          </div>
+          <form action={refreshAction}>
+            <button type="submit" className="icon-button" aria-label="Refresh" title="Refresh">
+              <Icon name="refresh" size={18} />
+            </button>
+          </form>
         </div>
-        <form action={refreshAction}>
-          <button type="submit">Refresh</button>
-        </form>
       </div>
 
       {items.length === 0 ? (
@@ -163,20 +112,20 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           </Link>
         </div>
       ) : (
-        <div className={`layout-${layout}`}>
+        <div className="posts">
           {items.map((item) => (
-            <Item key={item.id} item={item} layout={layout} />
+            <Post key={item.id} post={item} live={live} />
           ))}
         </div>
       )}
 
       {last && items.length >= 60 && (
-        <p style={{ marginTop: 24 }}>
+        <p className="older">
           <Link className="button" href={href(search, { before: last.publishedAt.toISOString() })}>
-            Older
+            Older posts
           </Link>
         </p>
       )}
-    </>
+    </div>
   )
 }

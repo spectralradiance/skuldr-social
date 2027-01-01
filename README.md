@@ -13,6 +13,8 @@ for the plan and roadmap.
 - AT Protocol OAuth sign-in (no passwords stored)
 - Find people on Bluesky, by search, from who you follow there, or from suggestions, and read
   their posts in one feed
+- Like posts, and open any post to read its conversation and reply. Likes and replies are public
+  and live in your own repo, as on Bluesky
 - Tags for people, tag views, and timeline / grid / magazine layouts
 - Filters: contains / does not contain on text, author or hashtag, case-sensitive or not, for
   everyone, a tag, or one person
@@ -77,7 +79,7 @@ does that without opening ports: route the domain to `http://127.0.0.1:3100`.
 
 ```
 apps/web/            Next.js app, background worker, Drizzle schema + migrations
-  src/lib/feeds/     people's posts from Bluesky, tags and filters
+  src/lib/feeds/     people's posts from Bluesky, likes, replies, tags and filters
   src/lib/oauth.ts   AT Protocol OAuth client (loopback in dev, confidential in prod)
 docs/PLAN.md         plan review and phased roadmap
 ```

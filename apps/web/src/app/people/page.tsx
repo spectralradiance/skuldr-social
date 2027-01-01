@@ -1,3 +1,4 @@
+import { Avatar } from '@/components/avatar'
 import type { Person } from '@/lib/feeds/bsky'
 import { listSubscriptions } from '@/lib/feeds/service'
 import { findPeople } from '@/lib/people'
@@ -12,11 +13,7 @@ function People({ people, inFeed }: { people: Person[]; inFeed: Set<string> }) {
     <ul className="people">
       {people.map((p) => (
         <li key={p.did}>
-          {p.avatar ? (
-            <img src={p.avatar} alt="" className="sugg-avatar" loading="lazy" />
-          ) : (
-            <span className="sugg-avatar" />
-          )}
+          <Avatar src={p.avatar} name={p.name} />
           <div className="grow">
             <a
               className="sugg-title"
@@ -56,6 +53,9 @@ function InFeed({ people }: { people: Added[] }) {
           const name = p.customTitle ?? p.title ?? p.url
           return (
             <tr key={p.id}>
+              <td className="photo">
+                <Avatar src={p.avatar} name={name} size={36} />
+              </td>
               <td>
                 <a
                   className="title"

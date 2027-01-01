@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Avatar } from '@/components/avatar'
+import { Nav } from '@/components/nav'
 import { toAppearance } from '@/lib/appearance'
 import { currentUser } from '@/lib/session'
 import './globals.css'
@@ -15,33 +17,33 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" data-scheme={scheme} data-palette={palette}>
       <body>
-        <header className="topbar">
-          <div className="container">
+        <div className={user ? 'shell' : 'shell signed-out'}>
+          <header className="sidebar">
             <Link href="/" className="brand">
               Skuldr
             </Link>
-            <nav className="nav">
-              {user && (
-                <>
-                  <Link href="/">Feed</Link>
-                  <Link href="/people">People</Link>
-                  <Link href="/filters">Filters</Link>
-                  <Link href="/settings">Settings</Link>
-                </>
-              )}
-            </nav>
             {user && (
-              <div className="who">
-                {user.avatar && <img className="avatar" src={user.avatar} alt="" />}
-                <span className="handle">@{user.handle ?? user.did}</span>
-                <form action="/logout" method="post">
-                  <button className="link">Sign out</button>
-                </form>
-              </div>
+              <>
+                <Nav />
+                <div className="who">
+                  <Avatar
+                    src={user.avatar}
+                    name={user.displayName || user.handle || '?'}
+                    size={36}
+                  />
+                  <div className="who-text">
+                    {user.displayName && <strong>{user.displayName}</strong>}
+                    <span className="small muted">@{user.handle ?? user.did}</span>
+                  </div>
+                  <form action="/logout" method="post">
+                    <button className="link small">Sign out</button>
+                  </form>
+                </div>
+              </>
             )}
-          </div>
-        </header>
-        <main className="container">{children}</main>
+          </header>
+          <main>{children}</main>
+        </div>
       </body>
     </html>
   )

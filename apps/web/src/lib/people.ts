@@ -78,6 +78,8 @@ export async function addPeople(userDid: string, people: Person[]) {
         url: p.did,
         title: p.name,
         siteUrl: `https://bsky.app/profile/${p.handle}`,
+        handle: p.handle,
+        avatar: p.avatar,
       })),
     )
     .onConflictDoNothing()

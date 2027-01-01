@@ -124,9 +124,9 @@ full-text reading view, and the image proxy for feed images.
 - [x] Data export (instance JSON + repo CAR from the PDS)
 - [~] Docker Compose with Caddy TLS — written, not yet run (no Docker on the dev machine)
 - [ ] Bluesky accounts as people: follow and unfollow, home timeline, profiles
-- [ ] Threads and replies
-- [ ] Compose posts, replies and quotes (with link cards; reuse the SSRF-safe fetch for previews)
-- [ ] Likes and reposts
+- [x] Threads and replies
+- [~] Compose replies (done), posts and quotes (with link cards; reuse the SSRF-safe fetch for previews)
+- [~] Likes (done) and reposts
 - [ ] Share URL: `/share?text=…&url=…` opens the composer prefilled. Urdr and Verdandi link to it
 - [ ] "Open in Urdr" on posted links, for the clean full-text view
 

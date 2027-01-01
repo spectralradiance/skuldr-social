@@ -1,10 +1,10 @@
-import type { PostImage } from '@/db/schema'
+import type { PostImage, PostLink } from '@/db/schema'
 
 type ImageView = { thumb: string; fullsize?: string; alt?: string }
 type MediaView = {
   images?: ImageView[]
   thumbnail?: string
-  external?: { thumb?: string; title?: string }
+  external?: { uri?: string; thumb?: string; title?: string; description?: string }
 }
 /** The parts of a post's embed used here. A quote with pictures of its own keeps them in `media`. */
 export type EmbedView = MediaView & { media?: MediaView }
@@ -13,6 +13,10 @@ export type EmbedView = MediaView & { media?: MediaView }
 const SENSITIVE = new Set(['porn', 'sexual', 'nudity', 'graphic-media', 'gore'])
 
 export type Label = { val: string; neg?: boolean }
+
+/** Whether Bluesky says not to show something, even in a conversation. */
+export const isHidden = (labels: Label[] = []) =>
+  labels.some((l) => !l.neg && ['spam', 'impersonation', '!hide'].includes(l.val))
 
 export const isSensitive = (labels: Label[] = []) =>
   labels.some((l) => !l.neg && SENSITIVE.has(l.val))
@@ -29,11 +33,15 @@ export const isUnsuggestable = (labels: Label[] = []) =>
 export function readEmbed(
   embed: EmbedView | undefined,
   labels: Label[] = [],
-): { images: PostImage[]; imageUrl: string | null; linkTitle: string | null } {
+): { images: PostImage[]; imageUrl: string | null; link: PostLink | null } {
   const media = embed?.media ?? embed
-  const linkTitle = media?.external?.title || null
+  const card = media?.external
+  const link =
+    card?.uri && /^https?:/i.test(card.uri)
+      ? { url: card.uri, title: card.title || card.uri, description: card.description ?? '' }
+      : null
   if (isSensitive(labels)) {
-    return { images: [], imageUrl: null, linkTitle }
+    return { images: [], imageUrl: null, link }
   }
   const images = (media?.images ?? []).map((i) => ({
     thumb: i.thumb,
@@ -43,6 +51,6 @@ export function readEmbed(
   return {
     images,
     imageUrl: images[0]?.thumb ?? media?.thumbnail ?? media?.external?.thumb ?? null,
-    linkTitle,
+    link,
   }
 }

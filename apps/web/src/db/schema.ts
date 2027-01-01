@@ -54,6 +54,8 @@ export const feeds = pgTable('feeds', {
   url: text('url').notNull().unique(),
   title: text('title'),
   siteUrl: text('site_url'),
+  handle: text('handle'),
+  avatar: text('avatar'),
   etag: text('etag'),
   lastModified: text('last_modified'),
   lastFetchedAt: timestamp('last_fetched_at', { withTimezone: true }),
@@ -105,6 +107,9 @@ export const subscriptionTags = pgTable(
 /** A picture in a post: a small copy, the full one, and its description. */
 export type PostImage = { thumb: string; full: string; alt: string }
 
+/** The page a post shares as a card. Its picture is the item's imageUrl. */
+export type PostLink = { url: string; title: string; description: string }
+
 export type ItemKind = 'article' | 'video' | 'post'
 
 export const items = pgTable(
@@ -124,6 +129,7 @@ export const items = pgTable(
     imageUrl: text('image_url'),
     // Every picture of a Bluesky post; imageUrl is the first.
     images: jsonb('images').$type<PostImage[]>().notNull().default([]),
+    link: jsonb('link').$type<PostLink>(),
     // Hashtags.
     categories: text('categories')
       .array()

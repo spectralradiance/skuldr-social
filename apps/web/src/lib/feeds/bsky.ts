@@ -1,11 +1,11 @@
-import { AtpAgent } from '@atproto/api'
-import { isUnsuggestable, readEmbed, type EmbedView } from './embed'
+import { AtpAgent, type AppBskyFeedDefs } from '@atproto/api'
+import { isSensitive, isUnsuggestable, readEmbed, type EmbedView, type Label } from './embed'
 import type { FetchedFeed, FetchedItem } from './types'
 
 // Public Bluesky AppView: unauthenticated reads of public accounts. All
 // AT Protocol network access for feeds goes through this module so protocol
 // changes stay contained.
-const publicAgent = new AtpAgent({ service: 'https://public.api.bsky.app' })
+export const publicAgent = new AtpAgent({ service: 'https://public.api.bsky.app' })
 
 export async function resolveBskyAccount(actor: string) {
   const { data } = await publicAgent.getProfile({ actor })
@@ -37,18 +37,19 @@ type ProfileView = {
   displayName?: string
   avatar?: string
   description?: string
+  labels?: Label[]
 }
 
 const toPerson = (p: ProfileView): Person => ({
   did: p.did,
   handle: p.handle,
-  name: p.displayName?.trim() || `@${p.handle}`,
-  avatar: p.avatar ?? null,
+  name: nameOf(p),
+  avatar: avatarOf(p),
   bio: p.description?.replace(/\s+/g, ' ').trim().slice(0, 200) || null,
 })
 
 // Someone is waiting for the page, so give up rather than hang.
-const soon = () => ({ signal: AbortSignal.timeout(8000) })
+export const soon = () => ({ signal: AbortSignal.timeout(8000) })
 
 export async function searchPeople(q: string): Promise<Person[]> {
   const { data } = await publicAgent.app.bsky.actor.searchActors({ q, limit: 25 }, soon())
@@ -89,48 +90,54 @@ export async function getBskyFollows(did: string): Promise<Person[]> {
   return people
 }
 
+/** A post as it's kept and shown here. */
+export function readPost(post: AppBskyFeedDefs.PostView): FetchedItem {
+  const record = post.record as {
+    text?: string
+    createdAt?: string
+    tags?: string[]
+    facets?: { features: { $type: string; tag?: string }[] }[]
+  }
+  const hashtags = [
+    ...(record.tags ?? []),
+    ...(record.facets ?? []).flatMap((f) => f.features.flatMap((ft) => (ft.tag ? [ft.tag] : []))),
+  ]
+  const { images, imageUrl, link } = readEmbed(
+    post.embed as EmbedView | undefined,
+    // An account can be labelled as a whole, not only post by post.
+    [...(post.labels ?? []), ...(post.author.labels ?? [])],
+  )
+  return {
+    guid: post.uri,
+    kind: 'post',
+    title: null,
+    url: `https://bsky.app/profile/${post.author.handle}/post/${post.uri.split('/').pop()}`,
+    author: nameOf(post.author),
+    summary: record.text || link?.title || null,
+    imageUrl,
+    images,
+    link,
+    categories: [...new Set(hashtags)].slice(0, 30),
+    publishedAt: new Date(record.createdAt ?? post.indexedAt),
+  }
+}
+
+export const nameOf = (p: ProfileView) => p.displayName?.trim() || `@${p.handle}`
+
+/** Someone's photo, unless their account is labelled sensitive. */
+export const avatarOf = (p: ProfileView) => (isSensitive(p.labels) ? null : (p.avatar ?? null))
+
 export async function fetchBskyAuthor(did: string): Promise<FetchedFeed> {
   const [{ data: profile }, { data: feed }] = await Promise.all([
     publicAgent.getProfile({ actor: did }),
     publicAgent.getAuthorFeed({ actor: did, limit: 40, filter: 'posts_no_replies' }),
   ])
-
-  const items: FetchedItem[] = []
-  for (const { post, reason } of feed.feed) {
-    if (reason) continue // skip reposts; they belong to someone else's feed
-    const record = post.record as {
-      text?: string
-      createdAt?: string
-      tags?: string[]
-      facets?: { features: { $type: string; tag?: string }[] }[]
-    }
-    const hashtags = [
-      ...(record.tags ?? []),
-      ...(record.facets ?? []).flatMap((f) => f.features.flatMap((ft) => (ft.tag ? [ft.tag] : []))),
-    ]
-    const rkey = post.uri.split('/').pop()
-    const { images, imageUrl, linkTitle } = readEmbed(
-      post.embed as EmbedView | undefined,
-      // An account can be labelled as a whole, not only post by post.
-      [...(post.labels ?? []), ...(post.author.labels ?? [])],
-    )
-    items.push({
-      guid: post.uri,
-      kind: 'post',
-      title: null,
-      url: `https://bsky.app/profile/${post.author.handle}/post/${rkey}`,
-      author: post.author.displayName || `@${post.author.handle}`,
-      summary: record.text || linkTitle,
-      imageUrl,
-      images,
-      categories: [...new Set(hashtags)].slice(0, 30),
-      publishedAt: new Date(record.createdAt ?? post.indexedAt),
-    })
-  }
-
   return {
-    title: profile.displayName || `@${profile.handle}`,
+    title: nameOf(profile),
     siteUrl: `https://bsky.app/profile/${profile.handle}`,
-    items,
+    handle: profile.handle,
+    avatar: avatarOf(profile),
+    // Without reposts; they belong to someone else's feed.
+    items: feed.feed.filter((f) => !f.reason).map((f) => readPost(f.post)),
   }
 }
