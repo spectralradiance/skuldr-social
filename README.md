@@ -66,6 +66,44 @@ of its own, for a test. It's installed and updated by
 `site/oauth/desktop-client.json` describes the app to the server you sign in on. It isn't online
 or used yet: until it is, the app signs in as AT Protocol's unnamed local client.
 
+## Publishing to your own sites
+
+In the desktop app, **Pages** takes a finished text from [Verdandi](https://github.com/spectralradiance/verdandi-writer)
+(Export, then Send to Skuldr) and puts it on a website of yours. You give it a title, an address and a
+line about it, look at it in the site's own design, and publish it. It can be changed or taken down later.
+
+It works with any site built from Markdown files in a folder on your computer, wherever it's hosted. List
+yours in `Documents/Skuldr/sites.json`:
+
+```json
+[
+  {
+    "id": "my-site",
+    "name": "example.com",
+    "url": "https://example.com",
+    "folder": "C:/path/to/the/site",
+    "text": "src/content/writing",
+    "pictures": "public/writing",
+    "picturesUrl": "/writing",
+    "page": "/writing/{address}/",
+    "preview": "npm run dev",
+    "publish": "npm run deploy"
+  }
+]
+```
+
+`text` is where its Markdown files go, each with a `title`, `summary` and `date` at the top. `pictures` gets
+a folder for each page, and `picturesUrl` is how the site's addresses for them begin. `preview` has to say
+the local address it opens, and `publish` has to put the whole site online and fail if it can't.
+
+- The preview runs on a copy of the site in the temporary folder, without its `.env` files, so what isn't
+  published is never in the real one.
+- If publishing fails, the site's folder is put back as it was.
+- JPEG, PNG, WebP and AVIF pictures are made anew, at most 2000 pixels a side and without what the camera
+  added, such as where it was taken.
+- Pages are kept as files in `Documents/Skuldr/Pages`. A draft arrives as a folder in `Documents/Skuldr/Drafts`
+  with `draft.json` (`format` is `norn-draft/1`), `text.md` and `pictures/`.
+
 ## Self-hosting
 
 You need a server with Docker and a domain pointing at it (AT Protocol OAuth

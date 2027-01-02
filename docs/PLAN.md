@@ -152,13 +152,14 @@ full-text reading view, and the image proxy for feed images.
 - [ ] "Open in Urdr" on posted links, for the clean full-text view
 
 **Phase 1b — Publish to your own websites**
-- [ ] Receive a finished draft from Verdandi (see *Handoffs*)
-- [ ] Edit a page's title, address, description and pictures in a simple form, and preview it
-- [ ] Publish it to a website as a file, in a way that works with any host
-- [ ] The website shows those files in its own design (one-time work in each site)
-- [ ] Several websites, each with its own settings
+- [x] Receive a finished draft from Verdandi (see *Handoffs*)
+- [~] Edit a page's title, address, description and date in a simple form, and preview it in the
+      site's own design (done). Pictures and their descriptions come from Verdandi
+- [x] Publish it to a website as a file, in a way that works with any host
+- [~] The website shows those files in its own design (one-time work in each site): the first is done
+- [x] Several websites, each with its own settings (`sites.json`)
 - [ ] Optionally post the link to Bluesky when publishing, and see the replies here
-- [ ] Update or take down a published page
+- [x] Update or take down a published page
 - [ ] Photo galleries, with images resized before publishing
 - [ ] Visit counts: a small cookie-free counter online, with the results shown in Skuldr
 - [ ] Place a site's own React components in a page as blocks
@@ -253,8 +254,7 @@ designing once.
 - [ ] **ActivityPub:** Bridgy Fed or native Fedify?
 - [ ] **AI site editing:** the boundaries give AI to Verdandi only. Keep a narrow,
       layout-and-theme-only AI here, or drop it and leave all AI in Verdandi?
-- [ ] **Verdandi → Skuldr transport:** both apps are on the same computer, so a deep link or a
-      shared folder would do. Which?
-- [ ] **How pages reach a website:** a commit to its Git repo, or a copied folder? Files come
-      first either way; AT Protocol records could be added later.
+- [x] **Verdandi → Skuldr transport:** a folder, `Documents/Skuldr/Drafts`. Skuldr doesn't have to be open
+- [x] **How pages reach a website:** files in its folder, and then its own command. AT Protocol
+      records could be added later.
 - [ ] **Visit counter:** an existing open-source one, or a small one of our own?
