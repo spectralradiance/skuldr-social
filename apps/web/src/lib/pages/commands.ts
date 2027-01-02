@@ -1,6 +1,6 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { cp, mkdir, readdir, rm, symlink, unlink } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readdir, rm, symlink, unlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
@@ -72,6 +72,14 @@ export async function stopPreview() {
   if (preview) await stop(preview.child)
 }
 
+/** Its link to the site's packages goes first, so that this never reaches the packages themselves. */
+async function clear(copy: string) {
+  await unlink(path.join(copy, 'node_modules')).catch((err: NodeJS.ErrnoException) => {
+    if (err.code !== 'ENOENT') throw err
+  })
+  await rm(copy, { recursive: true, force: true })
+}
+
 /** What a site's tools make, and what has no business in a copy. */
 const LEFT_OUT = /^(?:node_modules|dist|\.git|\.astro|\.wrangler|\.env.*)$/
 
@@ -81,14 +89,12 @@ const LEFT_OUT = /^(?:node_modules|dist|\.git|\.astro|\.wrangler|\.env.*)$/
  */
 export async function previewSite(site: Site, add: (folder: string) => Promise<void>) {
   await stopPreview()
-  const copy = path.join(tmpdir(), 'skuldr-preview', site.id)
+  const copies = path.join(tmpdir(), 'skuldr-preview')
+  await mkdir(copies, { recursive: true })
+  // Earlier ones. One that's still in use, by a preview that outlived Skuldr, waits for next time.
+  for (const name of await readdir(copies)) await clear(path.join(copies, name)).catch(() => {})
+  const copy = await mkdtemp(path.join(copies, `${site.id}-`))
   const packages = path.join(copy, 'node_modules')
-  // First and by itself, so that clearing the copy never reaches the site's own packages.
-  await unlink(packages).catch((err: NodeJS.ErrnoException) => {
-    if (err.code !== 'ENOENT') throw err
-  })
-  await rm(copy, { recursive: true, force: true, maxRetries: 5 })
-  await mkdir(copy, { recursive: true })
   for (const name of await readdir(site.folder))
     if (!LEFT_OUT.test(name))
       await cp(path.join(site.folder, name), path.join(copy, name), { recursive: true })
