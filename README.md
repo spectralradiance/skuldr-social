@@ -49,6 +49,21 @@ npm run check:oauth -w @skuldr/web    # sanity-check the production OAuth client
 npm run db:generate -w @skuldr/web    # new migration after editing src/db/schema.ts
 ```
 
+## Desktop app
+
+```bash
+npm run desktop    # build it and open it
+```
+
+It runs the web app's server on your computer, for its own window only: anything else that asks
+gets refused. Your records are in `Documents/Skuldr`, and nothing is hosted. Signing in opens your
+browser, which comes back to an address on your computer. `SKULDR_USER_DATA` runs it on records
+of its own, for a test. It's installed and updated by
+[norns-kit's installer](https://github.com/spectralradiance/norns-kit/tree/main/installer).
+
+`site/oauth/desktop-client.json` describes the app to the server you sign in on. It isn't online
+or used yet: until it is, the app signs in as AT Protocol's unnamed local client.
+
 ## Self-hosting
 
 You need a server with Docker and a domain pointing at it (AT Protocol OAuth
@@ -80,6 +95,7 @@ does that without opening ports: route the domain to `http://127.0.0.1:3100`.
 ## Layout
 
 ```
+desktop/             the desktop app's window, and what runs the server for it
 apps/web/            Next.js app, background worker, Drizzle schema + migrations
   src/lib/feeds/     people's posts from Bluesky, likes, replies, tags and filters
   src/lib/oauth.ts   AT Protocol OAuth client (loopback in dev, confidential in prod)

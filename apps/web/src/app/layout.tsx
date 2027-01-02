@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Avatar } from '@/components/avatar'
 import { Nav } from '@/components/nav'
 import { toAppearance } from '@/lib/appearance'
+import { desktop } from '@/lib/env'
 import { currentUser } from '@/lib/session'
 import './globals.css'
 
@@ -15,7 +16,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await currentUser()
   const { scheme, palette } = toAppearance(user?.settings.appearance)
   return (
-    <html lang="en" data-scheme={scheme} data-palette={palette}>
+    <html
+      lang="en"
+      data-scheme={scheme}
+      data-palette={palette}
+      data-desktop={desktop ? '' : undefined}
+    >
       <body>
         <div className={user ? 'shell' : 'shell signed-out'}>
           <header className="sidebar">

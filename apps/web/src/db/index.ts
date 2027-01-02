@@ -49,4 +49,11 @@ export function getDb(): Promise<DB> {
   return g.skuldrDb
 }
 
+/** For the embedded database, which is this process's own. */
+export async function closeDb() {
+  const db = (await g.skuldrDb?.catch(() => undefined)) as
+    { $client?: { close?: () => Promise<void> } } | undefined
+  await db?.$client?.close?.()
+}
+
 export { schema }

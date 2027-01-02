@@ -18,6 +18,11 @@
   --font-heading: var(--font-body);
   --page-width: 1120px;
   --column: 640px;
+  /* The desktop window's bar, which has its buttons. A web page has none. */
+  --bar: 0px;
+}
+:root[data-desktop] {
+  --bar: 36px;
 }
 :root[data-scheme='light'] {
   color-scheme: light;
@@ -91,6 +96,19 @@ body {
   font-family: var(--font-body);
   line-height: 1.5;
 }
+/* Moves the desktop window, which has no title bar of its own. */
+[data-desktop] body {
+  padding-top: var(--bar);
+}
+[data-desktop] body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--bar);
+  z-index: 20;
+  background: var(--bg);
+  app-region: drag;
+}
 h1,
 h2,
 h3 {
@@ -120,8 +138,8 @@ img {
 }
 .sidebar {
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--bar);
+  height: calc(100vh - var(--bar));
   padding: 22px 0;
   display: flex;
   flex-direction: column;
@@ -354,7 +372,7 @@ label {
 }
 .feed-bar {
   position: sticky;
-  top: 0;
+  top: var(--bar);
   z-index: 5;
   display: flex;
   align-items: flex-start;

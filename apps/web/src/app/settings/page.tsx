@@ -1,4 +1,5 @@
 import { PALETTES, SCHEMES, toAppearance } from '@/lib/appearance'
+import { desktop } from '@/lib/env'
 import { requireUser } from '@/lib/session'
 import { saveAppearanceAction, saveSettingsAction } from '../actions'
 
@@ -81,15 +82,16 @@ export default async function SettingsPage({
       <section className="card stack">
         <h2 style={{ margin: 0, fontSize: 18 }}>Your data</h2>
         <p className="muted small" style={{ margin: 0 }}>
-          Your posts and profile live in your own AT Protocol repository, not on this instance. The
-          people in your feed, contacts, tags and settings are stored here; export them any time.
+          Your posts and profile live in your own AT Protocol repository. The people in your feed,
+          contacts, tags and settings are stored {desktop ? 'only on this computer' : 'here'};
+          export them any time.
         </p>
         <div className="row">
           <a className="button" href="/export/repo">
             Download repository (.car)
           </a>
           <a className="button" href="/export">
-            Download instance data (.json)
+            Download {desktop ? 'what’s on this computer' : 'instance data'} (.json)
           </a>
         </div>
       </section>

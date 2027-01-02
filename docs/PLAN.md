@@ -137,8 +137,10 @@ full-text reading view, and the image proxy for feed images.
 - [ ] Move from Next.js to React Router 8 framework mode, as the feed pages are removed:
       port the OAuth routes, sessions and Drizzle code; rebuild the remaining pages on the
       shared kit
-- [ ] Installed desktop app that runs on its own, with its database on the computer
-- [ ] Sign-in as a public client, with `client-metadata.json` as a static file on `skuldr.app`
+- [x] Installed desktop app that runs on its own, with its database on the computer. It wraps the
+      Next.js app as it is, so the move above can wait
+- [~] Sign-in as a public client: works as the unnamed local client. To do: put
+      `site/oauth/desktop-client.json` on `skuldr.app` as a static file, and use it
 - [x] Data export (instance JSON + repo CAR from the PDS)
 - [ ] Bluesky accounts as people: follow and unfollow, home timeline, profiles
 - [x] Threads and replies

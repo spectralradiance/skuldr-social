@@ -2,7 +2,7 @@ import { getIronSession } from 'iron-session'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
-import { env } from './env'
+import { desktop, env } from './env'
 import { getDb, schema } from '@/db'
 
 type SessionData = { did?: string }
@@ -12,8 +12,11 @@ export async function getSession() {
     // Was rhyza_sid before the rename, so everyone signs in once more.
     cookieName: 'skuldr_sid',
     password: env.sessionSecret,
+    // The desktop app's window is only its owner's, so it stays signed in for a year.
+    ...(desktop && { ttl: 365 * 24 * 60 * 60 }),
     cookieOptions: {
-      secure: env.isProd,
+      // The desktop app's server is on this computer, over plain HTTP.
+      secure: env.isProd && !desktop,
       httpOnly: true,
       sameSite: 'lax',
       path: '/',

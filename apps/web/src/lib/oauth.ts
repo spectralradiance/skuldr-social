@@ -8,14 +8,14 @@ import {
   type OAuthClientMetadataInput,
 } from '@atproto/oauth-client-node'
 import { eq, lt } from 'drizzle-orm'
-import { env, origin } from './env'
+import { desktop, env, origin } from './env'
 import { getDb, schema } from '@/db'
 
 export const OAUTH_SCOPE = 'atproto transition:generic'
 const STATE_TTL_MS = 60 * 60 * 1000
 
 function callbackUrl() {
-  return `${origin()}/oauth/callback`
+  return desktop?.callback ?? `${origin()}/oauth/callback`
 }
 
 async function createClient(): Promise<NodeOAuthClient> {
@@ -65,8 +65,29 @@ async function createClient(): Promise<NodeOAuthClient> {
     },
   }
 
-  if (!env.publicUrl) {
-    // Local development: loopback client, no keys or public metadata needed.
+  if (desktop?.clientId) {
+    // An installed app can't keep a secret, so it has no keys. What's here has to match the file.
+    return new NodeOAuthClient({
+      clientMetadata: {
+        client_id: desktop.clientId,
+        client_name: 'Skuldr',
+        client_uri: new URL(desktop.clientId).origin,
+        redirect_uris: [callbackUrl()],
+        grant_types: ['authorization_code', 'refresh_token'],
+        response_types: ['code'],
+        scope: OAUTH_SCOPE,
+        application_type: 'native',
+        token_endpoint_auth_method: 'none',
+        dpop_bound_access_tokens: true,
+      } as OAuthClientMetadataInput,
+      stateStore,
+      sessionStore,
+      requestLock: requestLocalLock,
+    })
+  }
+
+  if (desktop || !env.publicUrl) {
+    // The desktop app and local development: loopback client, no keys or public metadata needed.
     return new NodeOAuthClient({
       clientMetadata: buildAtprotoLoopbackClientMetadata({
         scope: OAUTH_SCOPE,

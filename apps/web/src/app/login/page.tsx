@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { env } from '@/lib/env'
+import { desktop, env } from '@/lib/env'
 import { currentUser } from '@/lib/session'
 
 const ERRORS: Record<string, string> = {
@@ -11,18 +11,18 @@ const ERRORS: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; waiting?: string }>
 }) {
   if (await currentUser()) redirect('/')
-  const { error } = await searchParams
+  const { error, waiting } = await searchParams
 
   return (
     <div className="login card stack">
       <div>
         <h1 style={{ margin: 0 }}>Sign in</h1>
         <p className="muted">
-          Use your Bluesky or other AT Protocol account. You'll approve access on your own server —
-          Skuldr never sees your password.
+          Use your Bluesky or other AT Protocol account. You'll approve access on your account's own
+          server{desktop && ', in your browser'}. Skuldr never sees your password.
         </p>
       </div>
       <form action="/oauth/login" method="post" className="stack">
@@ -37,6 +37,9 @@ export default async function LoginPage({
             required
           />
         </div>
+        {waiting !== undefined && (
+          <p role="status">Approve it in your browser, and you'll be signed in here.</p>
+        )}
         {error && <p className="error">{ERRORS[error] ?? 'Something went wrong.'}</p>}
         <button className="primary" type="submit">
           Continue

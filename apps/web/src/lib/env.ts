@@ -17,6 +17,21 @@ export const env = {
   feedRefreshMinutes: Number(process.env.FEED_REFRESH_MINUTES ?? 15),
 }
 
+/**
+ * Set by the desktop app (desktop/main.ts), which runs this server for its own window only.
+ * `callback` is where it waits for the browser to come back from signing in.
+ */
+export const desktop =
+  process.env.SKULDR_KEY && process.env.SKULDR_ORIGIN && process.env.SKULDR_CALLBACK
+    ? {
+        key: process.env.SKULDR_KEY,
+        origin: process.env.SKULDR_ORIGIN,
+        callback: process.env.SKULDR_CALLBACK,
+        /** The address of site/oauth/desktop-client.json, once that's online. */
+        clientId: process.env.SKULDR_CLIENT_ID,
+      }
+    : undefined
+
 export function origin(): string {
-  return env.publicUrl ?? env.devOrigin
+  return desktop?.origin ?? env.publicUrl ?? env.devOrigin
 }

@@ -1,15 +1,19 @@
 {
   "name": "skuldr-social",
   "private": true,
+  "version": "0.1.0",
   "license": "GPL-3.0-or-later",
+  "type": "module",
+  "main": "dist-desktop/main.js",
   "workspaces": [
     "apps/*"
   ],
   "scripts": {
     "dev": "npm run dev -w @skuldr/web",
     "build": "npm run build -w @skuldr/web",
+    "desktop": "next build apps/web && node desktop/run.ts",
     "worker": "npm run worker -w @skuldr/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "tsc -p desktop && npm run typecheck --workspaces --if-present",
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -19,8 +23,11 @@
   "prettier": "@norn-apps/config/prettier",
   "devDependencies": {
     "@norn-apps/config": "^0.1.2",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.3",
     "oxlint": "^1.99.0",
     "prettier": "^3.10.3",
+    "typescript": "~6.0.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }

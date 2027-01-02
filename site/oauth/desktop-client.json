@@ -1,0 +1,12 @@
+{
+  "client_id": "https://skuldr.app/oauth/desktop-client.json",
+  "client_name": "Skuldr",
+  "client_uri": "https://skuldr.app",
+  "redirect_uris": ["http://127.0.0.1/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "scope": "atproto transition:generic",
+  "application_type": "native",
+  "token_endpoint_auth_method": "none",
+  "dpop_bound_access_tokens": true
+}
