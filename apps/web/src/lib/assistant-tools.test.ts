@@ -61,10 +61,11 @@ beforeAll(async () => {
       post('3c', 'Bread day', 5),
     ])
   await db.insert(schema.contentFilters).values({ userDid: me, value: 'spoilers' })
-  await db.insert(schema.contacts).values([
-    { userDid: me, name: 'River Lane', emails: ['river@example.com'], tags: ['Editors'] },
-    { userDid: other, name: 'Riverside Press', emails: [], tags: [] },
-  ])
+  const [theirs] = await db
+    .insert(schema.feeds)
+    .values({ kind: 'bsky_author', url: 'did:plc:press', title: 'Riverside Press' })
+    .returning()
+  await db.insert(schema.subscriptions).values({ userDid: other, feedId: theirs!.id })
 
   copy = await PGlite.create({ loadDataDir: await copyOfDatabase(path.join(dir, 'db')) })
   kept.skuldrDb = Promise.resolve(drizzle(copy, { schema }) as unknown as DB)
@@ -83,17 +84,17 @@ const use = async (name: string, input = {}) =>
       .run(input)
   ).content
 
-it('finds posts, people and contacts of whoever signed in last', async () => {
+it('finds posts and people of whoever signed in last', async () => {
   const found = await use('search', { words: 'river' })
   const { found: counts, posts } = JSON.parse(found) as {
     found: object
     posts: { text: string; link: string }[]
   }
-  expect(counts).toEqual({ posts: 1, people: 0, contacts: 1 })
+  expect(counts).toEqual({ posts: 1, people: 0 })
   expect(posts[0]!.text).toBe('Walked the river at dawn')
   expect(decodeURIComponent(posts[0]!.link)).toBe('norn://skuldr/post/did%3Aplc%3Afriend/3a')
-  // What’s muted, another account’s, or an email address isn’t given.
-  expect(found).not.toMatch(/spoilers|Riverside|river@example/)
+  // What’s muted, or another account’s, isn’t given.
+  expect(found).not.toMatch(/spoilers|Riverside/)
 })
 
 it('lists people and their newest posts', async () => {

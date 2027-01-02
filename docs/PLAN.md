@@ -15,7 +15,7 @@ which was the MVP, moves to Urdr Reader.
 exist, and the place to talk with people about what's on them. It isn't a service other people
 sign up for.
 
-- **The app is installed, not hosted.** Drafts, contacts and sign-in tokens stay on the computer.
+- **The app is installed, not hosted.** Drafts and sign-in tokens stay on the computer.
 - **The websites stay separate.** Hand-built React pages are never touched. Skuldr adds the
   everyday pages (essays, galleries, announcements), shown in the site's own design.
 - **More than one site.** Each has its own settings and, if wanted, its own account. Nothing
@@ -34,13 +34,13 @@ Where older parts of this plan assume a shared, hosted instance, this section wi
 | Bluesky accounts as *people* you follow, with threads; tags and filters for them | |
 | ActivityPub (Mastodon) bridge | |
 | Publishing pages and galleries to your own websites, and their visit counts | Verdandi sends finished drafts in |
-| Contacts: a private address book, never published | |
 | A share URL that starts a post with text prefilled | Called by Urdr and Verdandi |
 | Data export (repo .car, JSON) | |
 | | **Urdr:** RSS, Substack, news and YouTube feeds; OPML; tags and filter rules on feeds; full-text reading; newsletters |
+| | **Valkyrie:** contacts, meetings and everything else that's private about people |
 | | **Verdandi:** long-form writing, AI drafting and analysis |
 
-Rule of thumb: if it means *other people*, it's here. If it means *staying in a long
+Rule of thumb: if it means *other people* in public, it's here. What's private about them is Valkyrie's. If it means *staying in a long
 piece of text*, it's Urdr's or Verdandi's.
 
 ## Review
@@ -144,8 +144,9 @@ full-text reading view, and the image proxy for feed images.
 - [x] Data export (instance JSON + repo CAR from the PDS)
 - [ ] Bluesky accounts as people: follow and unfollow, home timeline, profiles
 - [x] Threads and replies
-- [x] Contacts: a private address book with emails, links and tags. It stays in the instance's
-      database, like drafts: the repo is public. Its tags are separate from the feed's
+- [x] Contacts moved to Valkyrie (January 1, 2027), which can link a person to their profile. Skuldr
+      isn't told which accounts belong to someone's contacts. It keeps the social accounts: Bluesky
+      now, and other platforms as far as each allows
 - [~] Compose replies (done), posts and quotes (with link cards; reuse the SSRF-safe fetch for previews)
 - [~] Likes (done) and reposts
 - [ ] Share URL: `/share?text=…&url=…` opens the composer prefilled. Urdr and Verdandi link to it

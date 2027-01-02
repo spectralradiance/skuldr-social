@@ -1,7 +1,6 @@
 import { findByWords, type Tool } from '@norn-apps/ai-core'
 import { desc, eq, sql } from 'drizzle-orm'
 import { getDb, schema } from '@/db'
-import { listContacts } from './contacts'
 import { listFilters } from './feeds/filters'
 import { getTimeline, listSubscriptions, type TimelineItem } from './feeds/service'
 import { postPath } from './post-uri'
@@ -44,15 +43,6 @@ const person = (p: Awaited<ReturnType<typeof listSubscriptions>>[number]) => ({
   profile: `https://bsky.app/profile/${p.handle ?? p.url}`,
   tags: p.tags,
 })
-/** Without the email addresses, which only Skuldr itself shows. */
-const contact = (c: Awaited<ReturnType<typeof listContacts>>[number]) => ({
-  link: at('contacts'),
-  name: c.name,
-  tags: c.tags,
-  addresses: c.links,
-  hasEmail: c.emails.length > 0,
-})
-
 const isTagged = (tag: unknown) => (of: { tags: string[] }) =>
   !tag || of.tags.some((t) => t.toLowerCase() === String(tag).trim().toLowerCase())
 
@@ -73,7 +63,7 @@ export function skuldrTools(): Tool[] {
   return [
     {
       name: 'search',
-      description: 'Looks for words in the people followed, their posts, and contacts.',
+      description: 'Looks for words in the people followed and their posts.',
       input: {
         type: 'object',
         properties: { words: text('One or two plain words') },
@@ -81,11 +71,7 @@ export function skuldrTools(): Tool[] {
       },
       run: async ({ words }) => {
         const did = await signedIn()
-        const [all, people, contacts] = [
-          await posts(did),
-          await listSubscriptions(did),
-          await listContacts(did),
-        ]
+        const [all, people] = [await posts(did), await listSubscriptions(did)]
         const query = String(words)
         const inPosts = findByWords(
           all,
@@ -97,18 +83,15 @@ export function skuldrTools(): Tool[] {
           (p) => said(p.customTitle, p.title, p.handle, ...p.tags),
           query,
         )
-        const inContacts = findByWords(contacts, (c) => [c.name, ...c.tags, ...c.links], query)
         return {
           summary: `Looked in Skuldr for “${query}”`,
           content: json({
             found: {
               posts: inPosts.length,
               people: inPeople.length,
-              contacts: inContacts.length,
             },
             posts: inPosts.slice(0, 8).map((f) => post(f.thing)),
             people: inPeople.slice(0, 8).map((f) => person(f.thing)),
-            contacts: inContacts.slice(0, 8).map((f) => contact(f.thing)),
           }),
         }
       },
@@ -153,15 +136,6 @@ export function skuldrTools(): Tool[] {
         content: json(
           (await listSubscriptions(await signedIn())).filter(isTagged(tag)).map(person),
         ),
-      }),
-    },
-    {
-      name: 'list_contacts',
-      description: 'The user’s private address book. Email addresses are kept back.',
-      input: { type: 'object', properties: { tag: text('Only those with this tag') } },
-      run: async ({ tag }) => ({
-        summary: 'Looked through the contacts in Skuldr',
-        content: json((await listContacts(await signedIn())).filter(isTagged(tag)).map(contact)),
       }),
     },
   ]

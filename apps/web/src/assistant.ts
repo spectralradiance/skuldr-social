@@ -37,8 +37,7 @@ const kept = globalThis as unknown as { skuldrDb?: Promise<DB> }
 await serveTools({
   app: 'skuldr',
   version: '0.1.0',
-  instructions:
-    'The people the user follows on Bluesky and their posts, and the user’s private contacts.',
+  instructions: 'The people the user follows on Bluesky and their posts.',
   tools: skuldrTools().map((tool) => ({
     ...tool,
     run: async (input) => {

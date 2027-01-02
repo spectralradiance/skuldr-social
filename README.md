@@ -16,16 +16,15 @@ for the plan and roadmap.
 - Like posts, and open any post to read its conversation and reply. Likes and replies are public
   and live in your own repo, as on Bluesky
 - Tags for people, tag views, and timeline / grid / magazine layouts
-- Contacts: a private address book of names, emails, links and tags. It's kept in the instance's
-  database and never written to your repo
 - Filters: contains / does not contain on text, author or hashtag, case-sensitive or not, for
   everyone, a tag, or one person
-- Gjallarhorn, which keeps the Norn apps up to date, can look up people, posts and contacts for its
-  chat. It only reads, and email addresses are kept back
+- Gjallarhorn, which keeps the Norn apps up to date, can look up people and posts for its chat. It
+  only reads
 - JSON export of instance data; repo (.car) download from your PDS
 
 RSS, Substack and news feeds, and OPML, were here first and are now in Urdr Reader. A feed left
-in an older database isn't shown, but it's still in the JSON export.
+in an older database isn't shown, but it's still in the JSON export. The private address book was here
+too, and is now Contacts in [Valkyrie](https://github.com/spectralradiance/valkyrie-projects).
 
 ## Local development
 

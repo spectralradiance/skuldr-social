@@ -8,7 +8,6 @@ const PAGES = [
   { href: '/', label: 'Feed', icon: 'home' },
   { href: '/people', label: 'People', icon: 'people' },
   { href: '/pages', label: 'Pages', icon: 'pages' },
-  { href: '/contacts', label: 'Contacts', icon: 'contacts' },
   { href: '/filters', label: 'Filters', icon: 'filter' },
   { href: '/settings', label: 'Settings', icon: 'settings' },
 ] as const

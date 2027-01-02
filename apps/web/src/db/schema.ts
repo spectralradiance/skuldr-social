@@ -104,8 +104,8 @@ export const subscriptionTags = pgTable(
   (t) => [primaryKey({ columns: [t.subscriptionId, t.tagId] })],
 )
 
-// Someone's private address book. Only ever kept here: nothing writes it to their AT Protocol
-// repo, which is public, and its tags are its own, so they don't show as tabs on the feed.
+// Nothing uses this: the address book is in Valkyrie since January 1, 2027. It stays so that no
+// database loses what was in it.
 export const contacts = pgTable(
   'contacts',
   {

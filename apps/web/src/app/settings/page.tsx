@@ -83,8 +83,8 @@ export default async function SettingsPage({
         <h2 style={{ margin: 0, fontSize: 18 }}>Your data</h2>
         <p className="muted small" style={{ margin: 0 }}>
           Your posts and profile live in your own AT Protocol repository. The people in your feed,
-          contacts, tags and settings are stored {desktop ? 'only on this computer' : 'here'};
-          export them any time.
+          tags and settings are stored {desktop ? 'only on this computer' : 'here'}; export them any
+          time.
         </p>
         <div className="row">
           <a className="button" href="/export/repo">

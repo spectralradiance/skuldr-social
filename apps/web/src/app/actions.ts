@@ -24,7 +24,6 @@ import {
 } from '@/lib/feeds/service'
 import { getUserAgent } from '@/lib/agent'
 import { toAppearance } from '@/lib/appearance'
-import { ContactError, deleteContact, parseContact, saveContact } from '@/lib/contacts'
 import { addPeople } from '@/lib/people'
 import { isPostUri } from '@/lib/post-uri'
 import { requireUser } from '@/lib/session'
@@ -141,34 +140,6 @@ export async function deleteFilterAction(form: FormData) {
   const user = await requireUser()
   await deleteFilter(user.did, Number(form.get('id')))
   revalidatePath('/', 'layout')
-}
-
-/** Add a contact, or with an id change one. Private: this only touches our own database. */
-export async function saveContactAction(id: number | null, form: FormData): Promise<ActionState> {
-  const user = await requireUser()
-  const field = (name: string) => String(form.get(name) ?? '')
-  try {
-    const contact = parseContact({
-      name: field('name'),
-      emails: field('emails'),
-      links: field('links'),
-      tags: field('tags'),
-    })
-    await saveContact(user.did, id, contact)
-  } catch (err) {
-    if (err instanceof ContactError) return { error: err.message }
-    // Not the error itself, which could hold the contact's details.
-    console.error('Could not save a contact')
-    return { error: 'Couldn’t save that. Try again in a moment.' }
-  }
-  revalidatePath('/contacts')
-  return { ok: id === null ? 'Contact added.' : 'Saved.' }
-}
-
-export async function deleteContactAction(id: number) {
-  const user = await requireUser()
-  await deleteContact(user.did, id)
-  revalidatePath('/contacts')
 }
 
 const SIGNED_OUT = 'Your Bluesky sign-in has ended. Sign out and in again.'
