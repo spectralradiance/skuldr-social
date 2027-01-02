@@ -14,6 +14,7 @@ import {
   type UtilityProcess,
 } from 'electron'
 import { waitForBrowser } from './callback.ts'
+import { shownPage } from './shownPage.ts'
 
 /**
  * The desktop app: the web app's server, run on this computer for this window only, and the window.
@@ -40,7 +41,11 @@ let quitting = false
 
 // The database is one program's at a time.
 if (app.requestSingleInstanceLock()) {
-  app.on('second-instance', show)
+  app.on('second-instance', (_, argv) => {
+    const page = shownPage(argv)
+    if (page && origin) void window?.loadURL(origin + page)
+    show()
+  })
   app.on('window-all-closed', () => app.quit())
   // Once more, when the database has been closed.
   app.on('before-quit', (event) => {
@@ -250,7 +255,7 @@ function open() {
       { role: 'selectAll' },
     ]).popup()
   })
-  void opened.loadURL(origin)
+  void opened.loadURL(origin + (shownPage(process.argv) ?? ''))
 }
 
 const isOurs = (url: string) => URL.canParse(url) && new URL(url).origin === origin

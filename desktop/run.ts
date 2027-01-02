@@ -11,6 +11,7 @@ import { build } from 'vite'
 const root = join(import.meta.dirname, '..')
 const made = join(root, 'apps', 'web', '.next')
 const server = join(root, 'dist-server')
+const DATABASE = '@electric-sql/pglite'
 
 await rm(server, { recursive: true, force: true })
 await cp(join(made, 'standalone'), server, {
@@ -28,14 +29,20 @@ await build({
   publicDir: false,
   logLevel: 'warn',
   ssr: { noExternal: true },
+  resolve: { alias: { '@': join(root, 'apps', 'web', 'src') } },
   build: {
     ssr: true,
     outDir: 'dist-desktop',
     target: 'node24',
     rolldownOptions: {
-      input: { main: 'desktop/main.ts' },
-      external: ['electron'],
-      output: { entryFileNames: '[name].js' },
+      input: { main: 'desktop/main.ts', assistant: 'apps/web/src/assistant.ts' },
+      external: ['electron', DATABASE],
+      // It loads files of its own, so it's used from where the web app's server has it.
+      output: {
+        entryFileNames: '[name].js',
+        chunkFileNames: '[name].js',
+        paths: { [DATABASE]: `../dist-server/node_modules/${DATABASE}/dist/index.js` },
+      },
     },
   },
 })

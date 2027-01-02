@@ -20,6 +20,8 @@ for the plan and roadmap.
   database and never written to your repo
 - Filters: contains / does not contain on text, author or hashtag, case-sensitive or not, for
   everyone, a tag, or one person
+- Gjallarhorn, which keeps the Norn apps up to date, can look up people, posts and contacts for its
+  chat. It only reads, and email addresses are kept back
 - JSON export of instance data; repo (.car) download from your PDS
 
 RSS, Substack and news feeds, and OPML, were here first and are now in Urdr Reader. A feed left
