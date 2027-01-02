@@ -308,6 +308,7 @@ button.danger {
 input[type='text'],
 input[type='search'],
 input[type='url'],
+input[type='date'],
 textarea,
 select {
   font: inherit;
@@ -1025,4 +1026,24 @@ label {
   .contact-form {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Pages for the person's own sites */
+.page-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.page-list > li {
+  display: grid;
+  gap: 2px;
+}
+.page-list a {
+  font-weight: 600;
+  text-decoration: none;
+}
+.page-error {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

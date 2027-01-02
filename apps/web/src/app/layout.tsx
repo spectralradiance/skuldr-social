@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </Link>
             {user && (
               <>
-                <Nav />
+                <Nav pages={desktop !== undefined} />
                 <div className="who">
                   <Avatar
                     src={user.avatar}

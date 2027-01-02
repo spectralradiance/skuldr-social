@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 const isProd = process.env.NODE_ENV === 'production'
 
 const DEV_SESSION_SECRET = 'dev-only-session-secret-change-me-0123456789'
@@ -27,6 +29,8 @@ export const desktop =
         key: process.env.SKULDR_KEY,
         origin: process.env.SKULDR_ORIGIN,
         callback: process.env.SKULDR_CALLBACK,
+        /** Skuldr's own folder in Documents. The database is in it, and so are the pages. */
+        folder: path.dirname(process.env.PGLITE_DIR ?? path.resolve('.data', 'pglite')),
         /** The address of site/oauth/desktop-client.json, once that's online. */
         clientId: process.env.SKULDR_CLIENT_ID,
       }
