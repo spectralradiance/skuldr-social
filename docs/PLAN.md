@@ -9,6 +9,22 @@ This started as a review of *Open Social Platform on AT Protocol — Project Pla
 updated on Nov 13, 2026 to match the feature boundaries: the consolidated feed reader,
 which was the MVP, moves to Urdr Reader.
 
+## Direction (Jan 1, 2027)
+
+**Skuldr is a personal tool for one person.** It's the private admin for websites that already
+exist, and the place to talk with people about what's on them. It isn't a service other people
+sign up for.
+
+- **The app is installed, not hosted.** Drafts, contacts and sign-in tokens stay on the computer.
+- **The websites stay separate.** Hand-built React pages are never touched. Skuldr adds the
+  everyday pages (essays, galleries, announcements), shown in the site's own design.
+- **More than one site.** Each has its own settings and, if wanted, its own account. Nothing
+  published to one site mentions another.
+- **The website builder is a long-term goal**, not part of the next phases. See *Long-term:
+  page builder*.
+
+Where older parts of this plan assume a shared, hosted instance, this section wins.
+
 ## Scope
 
 | Skuldr owns | Hands off to |
@@ -17,7 +33,7 @@ which was the MVP, moves to Urdr Reader.
 | Posting, replies, quotes, likes, follows | |
 | Bluesky accounts as *people* you follow, with threads; tags and filters for them | |
 | ActivityPub (Mastodon) bridge | |
-| Personal site: pages, galleries, stories, themes | Verdandi sends finished drafts in |
+| Publishing pages and galleries to your own websites, and their visit counts | Verdandi sends finished drafts in |
 | Contacts: a private address book, never published | |
 | A share URL that starts a post with text prefilled | Called by Urdr and Verdandi |
 | Data export (repo .car, JSON) | |
@@ -32,7 +48,7 @@ piece of text*, it's Urdr's or Verdandi's.
 ### 1. The MVP is publishing and people, not the feed
 The first version of this plan made the consolidated feed the MVP. With reading moved to
 Urdr, the MVP is: sign in → follow people → read their posts and threads → post, reply
-and quote → a personal site at `/@handle`. Galleries and themes follow.
+and quote → publish a page to your own website. Galleries and visit counts follow.
 
 The feed engine built in Phase 1a is not wasted: it moves to Urdr, along with the SSRF-safe
 fetch layer, which Skuldr keeps using for link previews (see *Shared packages*).
@@ -43,14 +59,16 @@ opt-in `<ns>.feed.subscription` record to carry them between instances. That rec
 feed-source record (RSS URL, Bluesky account or feed generator), so it now belongs to
 Urdr. It stays in the shared lexicons package, still opt-in and still labelled public.
 
-### 3. Self-hosting needs a public HTTPS domain
-AT Protocol OAuth requires a confidential client with `client-metadata.json` served
-over HTTPS on a real domain (loopback clients work only for local dev). That's a hard
-dependency for the "instance in 15 minutes" metric.
+### 3. Sign-in needs a public file, not a hosted app
+AT Protocol OAuth needs `client-metadata.json` at a public HTTPS address, because that address
+is the app's ID. It can be a static file on `skuldr.app` while the app runs on the computer as
+a *public client*. An earlier version of this plan said a hosted, confidential client was
+required; that's only so for a web app that keeps a secret key on its server.
 
-**Recommendation:** the Docker Compose bundle includes Caddy for automatic TLS, and
-the docs say up front that you need a domain. Local dev uses the loopback client.
-Desktop and mobile apps let you choose which instance to sign in to.
+The tradeoff: sign-ins for public clients expire sooner, so you sign in again more often. Check
+the current limits before building. The loopback client stays for local dev.
+
+The Docker and Caddy setup still works for anyone who wants to host it, but isn't a goal.
 
 ### 4. Jetstream and an AppView aren't needed for the MVP
 Reading accounts, threads and the home timeline, and writing posts, all work through the
@@ -71,8 +89,6 @@ opt-in sync write the same record types.
   there; it's no longer on this roadmap.
 - **Mastodon:** profiles can be followed as RSS feeds in Urdr. Whether they stay there
   or become people you follow here (through ActivityPub) is an open question.
-- **Metrics:** replace the feed metric with "weekly active people who posted or replied
-  at least once" and "personal sites published".
 - **License:** GPL-3.0-or-later. Note the GPL's obligations trigger on
   *distribution*; someone running a modified fork as a hosted service without
   distributing it isn't required to share changes (that's the gap AGPL closes).
@@ -81,11 +97,11 @@ opt-in sync write the same record types.
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Web framework | React Router 8 framework mode on Vite (moving from Next.js) | Same router and build as Urdr; server-renders public `/@handle` pages and builds a single-page app for the desktop and mobile shells |
+| Web framework | React Router 8 framework mode on Vite (moving from Next.js) | Same router and build as Urdr; builds a single-page app for the desktop and mobile shells. Framework mode was chosen to server-render `/@handle` pages, so check it's still wanted before the move |
 | UI | Tailwind v4, Radix, Lucide, from the shared Norn kit | Same look as Urdr and Verdandi |
-| Database | Postgres via Drizzle ORM; embedded PGlite when `DATABASE_URL` is unset | zero-setup dev, same SQL in prod |
+| Database | Embedded PGlite via Drizzle ORM; Postgres still works if `DATABASE_URL` is set | Nothing to set up, and the data stays on the computer |
 | Sessions | Encrypted cookie (iron-session) holding the DID; OAuth tokens in Postgres | tokens never reach the browser |
-| Desktop and mobile | Thin Electron wrapper pointing at your instance; Capacitor for Android and iOS | One desktop toolchain across all three Norn apps |
+| Desktop and mobile | Electron app that runs Skuldr itself, like the other Norn apps; Capacitor for Android later | One desktop toolchain across all three Norn apps |
 | Layout | npm workspace `apps/web`; lexicons from `@norn-apps/atproto-lexicons` | small, easy to fork |
 
 ## Phases
@@ -121,9 +137,9 @@ full-text reading view, and the image proxy for feed images.
 - [ ] Move from Next.js to React Router 8 framework mode, as the feed pages are removed:
       port the OAuth routes, sessions and Drizzle code; rebuild the remaining pages on the
       shared kit
-- [ ] A JSON API the desktop and mobile builds call
+- [ ] Installed desktop app that runs on its own, with its database on the computer
+- [ ] Sign-in as a public client, with `client-metadata.json` as a static file on `skuldr.app`
 - [x] Data export (instance JSON + repo CAR from the PDS)
-- [~] Docker Compose with Caddy TLS — written, not yet run (no Docker on the dev machine)
 - [ ] Bluesky accounts as people: follow and unfollow, home timeline, profiles
 - [x] Threads and replies
 - [x] Contacts: a private address book with emails, links and tags. It stays in the instance's
@@ -133,28 +149,30 @@ full-text reading view, and the image proxy for feed images.
 - [ ] Share URL: `/share?text=…&url=…` opens the composer prefilled. Urdr and Verdandi link to it
 - [ ] "Open in Urdr" on posted links, for the clean full-text view
 
-**Phase 1b — Personal site and themes** (first steps of the page builder below)
-- [ ] Section renderer + public site at `/@handle`
-- [ ] Theme tokens with draft → preview → publish and version history
-- [ ] Form-based section editing (sidebar), before inline editing
-- [ ] Receive drafts from Verdandi as page or story drafts (see *Handoffs*)
-- [ ] Fly.io/Railway deploy templates
-- [ ] Photo galleries (custom lexicon, S3/MinIO media, image resizing with `sharp` behind a cache)
+**Phase 1b — Publish to your own websites**
+- [ ] Receive a finished draft from Verdandi (see *Handoffs*)
+- [ ] Edit a page's title, address, description and pictures in a simple form, and preview it
+- [ ] Publish it to a website as a file, in a way that works with any host
+- [ ] The website shows those files in its own design (one-time work in each site)
+- [ ] Several websites, each with its own settings
+- [ ] Optionally post the link to Bluesky when publishing, and see the replies here
+- [ ] Update or take down a published page
+- [ ] Photo galleries, with images resized before publishing
+- [ ] Visit counts: a small cookie-free counter online, with the results shown in Skuldr
+- [ ] Place a site's own React components in a page as blocks
 
 **Phase 2 — Fediverse, rich media and privacy**
 - [ ] ActivityPub: decide bridge (Bridgy Fed) or native (Fedify), so Mastodon people can
       follow and be followed
 - [ ] Stories, reels + video pipeline
 - [ ] Audience and threadgate controls with honest "public vs restricted" labels
-- [ ] Template gallery, admin dashboard and moderation
 
 **Phase 3 — Ecosystem**: Bluesky custom feed generators (following and building them),
-plugins, Jetstream AppView, AI site editing (see open questions).
+plugins, Jetstream AppView, the website builder, AI site editing (see open questions).
 
 **Platforms**
 - [ ] Capacitor app for Android and iOS: push notifications, the system share sheet, and
       OAuth redirect back into the app through a custom URL scheme or universal link
-- [ ] Electron wrapper for desktop that asks which instance to use
 - [ ] Apple and Google developer accounts; Windows code signing and macOS notarization
 
 ## Handoffs
@@ -164,7 +182,7 @@ Each handoff is a one-way send, so Skuldr works installed alone.
 | From | To | What moves | How |
 | --- | --- | --- | --- |
 | Urdr | Skuldr | A link or quote to share | Share URL with prefilled text |
-| Verdandi | Skuldr | A finished draft | Becomes a page or story **draft**; you publish it here |
+| Verdandi | Skuldr | A finished draft | Becomes a page **draft**; you publish it here |
 | Skuldr | Urdr | A link someone posted | Opens in Urdr's full-text view |
 
 Verdandi never posts directly: publishing goes through Skuldr so identity and the site
@@ -180,6 +198,9 @@ intent.
 - **AT Protocol identity**: one sign-in, so Urdr can later sync its shelf and highlights.
 
 ## Long-term: page builder
+
+**Kept as a long-term goal (Jan 1, 2027).** Nothing here is scheduled. It was designed for a
+shared, hosted instance with public pages at `/@handle`, so revisit that before starting.
 
 Goal: a site builder in the spirit of Google Sites — pick a template, add
 sections from a library, click on text to edit it in place, change the theme,
@@ -230,6 +251,8 @@ designing once.
 - [ ] **ActivityPub:** Bridgy Fed or native Fedify?
 - [ ] **AI site editing:** the boundaries give AI to Verdandi only. Keep a narrow,
       layout-and-theme-only AI here, or drop it and leave all AI in Verdandi?
-- [ ] **Verdandi → Skuldr transport:** Verdandi calls Skuldr's API with a draft (needs
-      Verdandi to sign in to your instance), or opens Skuldr with the draft attached
-      (deep link or file upload)?
+- [ ] **Verdandi → Skuldr transport:** both apps are on the same computer, so a deep link or a
+      shared folder would do. Which?
+- [ ] **How pages reach a website:** a commit to its Git repo, or a copied folder? Files come
+      first either way; AT Protocol records could be added later.
+- [ ] **Visit counter:** an existing open-source one, or a small one of our own?
